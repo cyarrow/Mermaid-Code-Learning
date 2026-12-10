@@ -177,6 +177,10 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
 .rc-h b{font-size:15.5px}
 .rc-h .cat{float:right;font:500 11.5px var(--mono);color:var(--acc);background:var(--acc-soft);border-radius:99px;padding:2px 9px}
 .rc-h p{margin:3px 0 0;font-size:13.5px;color:var(--mute)}
+/* Notion 實測標記 */
+.nb{display:inline-block;margin-top:6px;font:500 11.5px var(--sans);border-radius:6px;padding:2px 8px;border:1px solid}
+.nb.ok{color:light-dark(#15803d,#86efac);border-color:light-dark(#86efac,#166534);background:light-dark(#f0fdf4,#052e16)}
+.nb.no{color:light-dark(#b45309,#fcd34d);border-color:light-dark(#fcd34d,#78350f);background:light-dark(#fffbeb,#2a1a05)}
 .rc pre{margin:10px 16px;padding:10px 12px;background:var(--edbg);border:1px solid var(--line);border-radius:9px;font-size:12.5px;line-height:1.6;overflow-x:auto}
 .rc .mini{min-height:150px;max-height:260px;display:grid;place-items:center;padding:12px;background:var(--pv);border-top:1px solid var(--line);overflow:hidden}
 .rc .mini svg{max-width:100%;max-height:236px;height:auto;transition:opacity 220ms var(--ease-out)}
@@ -390,3 +394,6 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
   .lfoot .btn{flex:1}
   .bout{display:flex}
 }
+
+/* 課程內的提示框（例如 Notion 實測結果） */
+.callout{margin:12px 0 4px;padding:12px 14px;border-radius:10px;border:1px solid light-dark(#bbf7d0,#14532d);border-left:3px solid var(--acc);background:var(--acc-soft);font-size:14.5px;line-height:1.7}

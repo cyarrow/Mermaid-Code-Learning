@@ -227,13 +227,13 @@ function renderRef(stagger) {
   $$('#refCats button').forEach(b => b.classList.toggle('on', b.dataset.c === cat));
   const list = C.map((c, k) => ({ c, k })).filter(({ c }) =>
     (cat === '全部' || c.cat === cat) &&
-    (!q || (c.title + c.desc + c.code + c.cat).toLowerCase().includes(q)));
+    (!q || (c.title + c.desc + c.code + c.cat + (c.notion ? ' notion' : '')).toLowerCase().includes(q)));
   $('#refCount').textContent = `共 ${list.length} 張語法卡 · 每張都可複製或送到練習場修改`;
   // 錯落只給前 8 張，間隔遞減（35→5ms），整體 <300ms；之後的卡片直接出現
   const D = [0, 35, 65, 90, 110, 125, 135, 140];
   $('#refGrid').innerHTML = list.length ? list.map(({ c, k }, n) => `
     <div class="rc${stagger && n < 8 ? ' stag' : ''}"${stagger && n < 8 ? ` style="--d:${D[n]}ms"` : ''}>
-      <div class="rc-h"><span class="cat">${esc(c.cat)}</span><b>${esc(c.title)}</b><p>${esc(c.desc)}</p></div>
+      <div class="rc-h"><span class="cat">${esc(c.cat)}</span><b>${esc(c.title)}</b><p>${esc(c.desc)}</p>${c.notion === true ? '<span class="nb ok" title="已在 Notion 實測可用">Notion ✓</span>' : c.notion ? `<span class="nb no">Notion ✗ ${esc(c.notion)}</span>` : ''}</div>
       <pre><code>${esc(c.code)}</code></pre>
       <div class="mini" data-k="${k}"><span class="ph">載入預覽…</span></div>
       <div class="acts"><button class="btn sm ghost" data-copy="${k}">${ic('copy')}複製</button><button class="btn sm" data-play="${k}">${ic('send')}在練習場開啟</button></div>

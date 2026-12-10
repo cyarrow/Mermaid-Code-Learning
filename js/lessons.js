@@ -3,7 +3,7 @@ window.LESSONS = [
 {
   id: 'intro', group: '入門', title: '認識 Mermaid',
   intro: `<p>Mermaid 是一種「用文字畫圖」的語法：你寫幾行像 Markdown 一樣的文字，它就自動排版成流程圖、循序圖、甘特圖等圖表。好處是圖表可以放進 Git 做版本控制、修改時不必重拉線條。</p>
-<p>你可以在這些地方直接使用 Mermaid：GitHub／GitLab 的 Markdown、Notion、Obsidian、Typora、VS Code 外掛、Confluence，或官方的線上編輯器 <a href="https://mermaid.live" target="_blank" rel="noopener">mermaid.live</a>。在 Markdown 中，用 <code>\`\`\`mermaid</code> 開頭、<code>\`\`\`</code> 結尾包住程式碼即可。</p>
+<p>你可以在這些地方直接使用 Mermaid：GitHub／GitLab 的 Markdown、Notion、Obsidian、Typora、VS Code 外掛、Confluence（Notion：輸入 <code>/code</code> 建立程式碼區塊，語言選 Mermaid，再切到「預覽」或「分割」），或官方的線上編輯器 <a href="https://mermaid.live" target="_blank" rel="noopener">mermaid.live</a>。在 Markdown 中，用 <code>\`\`\`mermaid</code> 開頭、<code>\`\`\`</code> 結尾包住程式碼即可。</p>
 <p>每一段 Mermaid 都以「圖表類型」開頭，例如 <code>flowchart</code>、<code>sequenceDiagram</code>，接著每行描述一個元素或關係。右邊的範例可以直接修改，預覽會即時更新。</p>`,
   points: [
     ['flowchart LR', '第一行宣告圖表類型與方向'],
@@ -149,16 +149,17 @@ flowchart TD
   intro: `<p>格子裡的文字太長時，Mermaid 不一定會幫你換行：</p>
 <p><b>流程圖</b>超過約 200px 會自動換行，但英文要有空格才能斷行，<b>網址或沒有空格的長英文不會斷</b>；<b>循序圖的訊息預設完全不換行</b>，整張圖會被撐得很寬；<b>甘特圖</b>任務名稱不支援換行。</p>
 <p>解法有三種：① 在想斷行的位置放 <code>&lt;br&gt;</code>（循序圖習慣寫 <code>&lt;br/&gt;</code>）強制換行；② 使用 <b>Markdown 字串</b> <code>A["\`文字\`"]</code>，裡面直接按 Enter 就是換行，還能用 <code>**粗體**</code>；③ 用設定開啟或調整自動換行（<code>wrappingWidth</code>、循序圖的 <code>wrap: true</code>）。</p>
-<p>文字裡有 <code>"</code>、<code>#</code>、<code>;</code> 等會被當成語法的符號時，用 <b>實體編碼</b>：<code>#quot;</code>、<code>#35;</code>、<code>#59;</code>，或任何 Unicode 十進位碼如 <code>#9829;</code>（♥）。</p>`,
+<p>文字裡有 <code>"</code>、<code>#</code>、<code>;</code> 等會被當成語法的符號時，用 <b>實體編碼</b>：<code>#quot;</code>、<code>#35;</code>、<code>#59;</code>，或任何 Unicode 十進位碼如 <code>#9829;</code>（♥）。</p>
+<div class="callout"><b>在 Notion 使用（2026/12 實測）</b>：<code>&lt;br&gt;</code>、<code>&lt;br/&gt;</code>、Markdown 字串、<code>%%{wrap}%%</code>、實體編碼都能用。Notion 的方框比較窄，約 <b>7 個中文字</b>就自動換行；循序圖開 wrap 後，長句中間斷開處會出現「-」。<b>開頭 <code>---</code> 的 config 在 Notion 無效</b>，要改寫成第一行的 <code>%%{init: {...}}%%</code>（本課範例都已用這種寫法）。</div>`,
   points: [
     ['A[第一行<br>第二行]', '強制換行：流程圖、類別圖、狀態圖、ER、心智圖、時間軸'],
     ['A -->|上<br>下| B', '連線文字也能換行'],
     ['A->>B: 第一行<br/>第二行', '循序圖訊息、Note 換行'],
     ['A["`第一行\\n第二行`"]', 'Markdown 字串：直接按 Enter 換行'],
     ['A["`**粗體** *斜體*`"]', 'Markdown 字串的格式'],
-    ['config:\\n  flowchart:\\n    wrappingWidth: 120', '調整自動換行寬度（預設 200）'],
-    ['config:\\n  markdownAutoWrap: false', '關閉 Markdown 字串的自動換行'],
-    ['config:\\n  sequence:\\n    wrap: true', '循序圖自動換行（預設關閉）'],
+    ['%%{init: {"flowchart": {"wrappingWidth": 120}}}%%', '調整自動換行寬度（預設 200）'],
+    ['%%{init: {"markdownAutoWrap": false}}%%', '關閉 Markdown 字串的自動換行'],
+    ['%%{init: {"sequence": {"wrap": true}}}%%', '循序圖自動換行（預設關閉）'],
     ['%%{wrap}%%', '循序圖自動換行的簡寫，放在第一行'],
     ['#quot; #35; #59;', '" # ; 的實體編碼'],
     ['#lt; #gt; #amp;', '< > & 的實體編碼'],
@@ -169,21 +170,12 @@ flowchart TD
     A[申請帳號<br>填寫基本資料] -->|審核通過<br>寄出通知| B[啟用帳號]
     B --> C[網址沒有空格不會自動斷行：<br>https://example.com/<br>very/long/path]
     D[這段中文雖然很長很長很長很長很長很長但是 Mermaid 會自動換行] --> B` },
-    { label: 'Markdown 字串', code: `---
-config:
-  flowchart:
-    wrappingWidth: 140
----
+    { label: 'Markdown 字串', code: `%%{init: {"flowchart": {"wrappingWidth": 140}}}%%
 flowchart LR
     A["\`**第一步**
 直接按 Enter 換行\`"] --> B["\`*第二步*
 超過 140px 的文字會依 wrappingWidth 自動換行\`"]` },
-    { label: '循序圖換行', code: `---
-config:
-  sequence:
-    wrap: true
-    width: 160
----
+    { label: '循序圖換行', code: `%%{init: {"sequence": {"wrap": true, "width": 160}}}%%
 sequenceDiagram
     actor U as 使用者
     participant S as 伺服器
@@ -580,7 +572,8 @@ Savings,Stocks,4000` },
 {
   id: 'config', group: '進階', title: '主題與設定',
   intro: `<p>Mermaid 內建五種主題：<code>default</code>、<code>neutral</code>、<code>dark</code>、<code>forest</code>、<code>base</code>（只有 base 可自訂色彩變數）。</p>
-<p>設定寫在圖表最上方的 <b>frontmatter</b>（兩條 <code>---</code> 之間的 YAML），也可以用舊式的 <code>%%{init: {...}}%%</code> 指令。<code>look: handDrawn</code> 可產生手繪風格，<code>title</code> 可加標題。</p>`,
+<p>設定寫在圖表最上方的 <b>frontmatter</b>（兩條 <code>---</code> 之間的 YAML），也可以用舊式的 <code>%%{init: {...}}%%</code> 指令。<code>look: handDrawn</code> 可產生手繪風格，<code>title</code> 可加標題。</p>
+<div class="callout"><b>Notion 使用者注意（2026/12 實測）</b>：Notion 會忽略開頭 <code>---</code> 裡的 config，請改用第一行的 <code>%%{init: {"theme": "forest"}}%%</code>。設定名稱一樣，只是改寫成 JSON，例如 <code>%%{init: {"look": "handDrawn"}}%%</code>。看最後一個範例。</div>`,
   points: [
     ['---\\ntitle: 標題\\n---', 'frontmatter 加標題'], ['config:\\n  theme: forest', '切換主題'],
     ['config:\\n  look: handDrawn', '手繪風格'], ['themeVariables:\\n  primaryColor: "#..."', '自訂顏色（base 主題）'],
@@ -616,6 +609,9 @@ config:
 ---
 flowchart LR
     A[品牌色] --> B[自訂主題] --> C[一致風格]` },
+    { label: 'Notion 寫法', code: `%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#fde2e4", "primaryBorderColor": "#c1121f", "lineColor": "#0b4f8a"}}}%%
+flowchart LR
+    A[Notion 也能用] --> B[自訂顏色]` },
     { label: 'init 指令', code: `%%{init: {'theme': 'dark'}}%%
 sequenceDiagram
     Alice->>Bob: 夜間模式好看嗎？

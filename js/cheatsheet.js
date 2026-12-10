@@ -6,25 +6,25 @@ title: 我的圖表
 ---
 flowchart LR
     A --> B` },
-{ cat: '基本設定', title: '切換主題', desc: 'default / neutral / dark / forest / base', code: `---
+{ cat: '基本設定', title: '切換主題', desc: 'default / neutral / dark / forest / base', notion: '開頭 --- 的 config 在 Notion 無效，請改用 %%{init}%%', code: `---
 config:
   theme: forest
 ---
 flowchart LR
     A --> B --> C` },
-{ cat: '基本設定', title: '手繪風格', desc: 'look: handDrawn（v11 起支援）', code: `---
+{ cat: '基本設定', title: '手繪風格', desc: 'look: handDrawn（v11 起支援）', notion: '開頭 --- 的 config 在 Notion 無效，請改用 %%{init}%%', code: `---
 config:
   look: handDrawn
 ---
 flowchart LR
     A[草圖] --> B[手繪]` },
-{ cat: '基本設定', title: 'init 指令', desc: '舊式寫法，放在第一行', code: `%%{init: {'theme':'neutral'}}%%
+{ cat: '基本設定', title: 'init 指令', desc: '放在第一行；Notion 只認這種設定寫法', notion: true, code: `%%{init: {'theme':'neutral'}}%%
 flowchart LR
     A --> B` },
 { cat: '基本設定', title: '註解', desc: '以 %% 開頭的整行會被忽略', code: `flowchart LR
     %% 這行不會顯示
     A --> B` },
-{ cat: '基本設定', title: '自訂主題色', desc: 'base 主題搭配 themeVariables', code: `---
+{ cat: '基本設定', title: '自訂主題色', desc: 'base 主題搭配 themeVariables', notion: '開頭 --- 的 config 在 Notion 無效，請改用 %%{init}%%', code: `---
 config:
   theme: base
   themeVariables:
@@ -35,29 +35,24 @@ flowchart LR
     A --> B` },
 
 /* ---------- 文字與換行 ---------- */
-{ cat: '文字與換行', title: '節點內換行', desc: '<br> 強制換行（網址、長英文一定要用）', code: `flowchart LR
+{ cat: '文字與換行', title: '節點內換行', desc: '<br> 強制換行（網址、長英文一定要用）', notion: true, code: `flowchart LR
     A[第一行<br>第二行] --> B["https://example.com/<br>long/path"]` },
-{ cat: '文字與換行', title: '連線文字換行', desc: '|...<br>...| 線上文字也能換行', code: `flowchart LR
+{ cat: '文字與換行', title: '連線文字換行', desc: '|...<br>...| 線上文字也能換行', notion: true, code: `flowchart LR
     A -->|上半句<br>下半句| B` },
-{ cat: '文字與換行', title: 'Markdown 字串換行', desc: '"`...`" 裡直接按 Enter 換行', code: 'flowchart LR\n    A["`第一行\n第二行`"]' },
-{ cat: '文字與換行', title: '自動換行寬度', desc: 'flowchart.wrappingWidth（預設 200）', code: '---\nconfig:\n  flowchart:\n    wrappingWidth: 100\n---\nflowchart LR\n    A["`這段文字超過一百像素就會自動換行`"]' },
-{ cat: '文字與換行', title: '循序圖訊息換行', desc: '<br/> 手動換行（訊息與 Note 都可以）', code: `sequenceDiagram
+{ cat: '文字與換行', title: 'Markdown 字串換行', desc: '"`...`" 裡直接按 Enter 換行', notion: true, code: 'flowchart LR\n    A["`第一行\n第二行`"]' },
+{ cat: '文字與換行', title: '自動換行寬度', desc: 'flowchart.wrappingWidth（預設 200）', code: '%%{init: {"flowchart": {"wrappingWidth": 100}}}%%\nflowchart LR\n    A["`這段文字超過一百像素就會自動換行`"]' },
+{ cat: '文字與換行', title: '循序圖訊息換行', desc: '<br/> 手動換行（訊息與 Note 都可以）', notion: true, code: `sequenceDiagram
     A->>B: 第一行<br/>第二行
     Note right of B: 註記<br/>換行` },
-{ cat: '文字與換行', title: '循序圖自動換行', desc: 'sequence.wrap: true（預設不換行）', code: `---
-config:
-  sequence:
-    wrap: true
-    width: 140
----
+{ cat: '文字與換行', title: '循序圖自動換行', desc: 'sequence.wrap: true（預設不換行）', code: `%%{init: {"sequence": {"wrap": true, "width": 140}}}%%
 sequenceDiagram
     A->>B: 這是一則很長很長的訊息會自動換行` },
-{ cat: '文字與換行', title: 'wrap 簡寫', desc: '第一行放 %%{wrap}%% 開啟循序圖自動換行', code: `%%{wrap}%%
+{ cat: '文字與換行', title: 'wrap 簡寫', desc: '第一行放 %%{wrap}%% 開啟循序圖自動換行', notion: true, code: `%%{wrap}%%
 sequenceDiagram
     A->>B: This is a long message that wraps automatically` },
-{ cat: '文字與換行', title: '特殊字元', desc: '#quot; " · #35; # · #59; ; · #lt; < · #gt; >', code: `flowchart LR
+{ cat: '文字與換行', notion: true, title: '特殊字元', desc: '#quot; " · #35; # · #59; ; · #lt; < · #gt; >', code: `flowchart LR
     A["#quot;引號#quot; #35;編號 a#lt;b"]` },
-{ cat: '文字與換行', title: 'Unicode 符號', desc: '#十進位碼; 例如 #9829; ♥、#10004; ✔', code: `flowchart LR
+{ cat: '文字與換行', notion: true, title: 'Unicode 符號', desc: '#十進位碼; 例如 #9829; ♥、#10004; ✔', code: `flowchart LR
     A["完成 #10004;"] --> B["喜歡 #9829;"]` },
 
 /* ---------- 流程圖 ---------- */
@@ -76,7 +71,7 @@ sequenceDiagram
     A{{準備}} --> B>旗幟]` },
 { cat: '流程圖', title: '平行四邊形與梯形', desc: '[/ /] [\\ \\] [/ \\] [\\ /]', code: `flowchart LR
     A[/輸入/] --> B[\\輸出\\] --> C[/梯形\\] --> D[\\倒梯形/]` },
-{ cat: '流程圖', title: '新形狀語法', desc: 'A@{ shape: 名稱, label: "文字" }（v11.3+）', code: `flowchart LR
+{ cat: '流程圖', notion: true, title: '新形狀語法', desc: 'A@{ shape: 名稱, label: "文字" }（v11.3+）', code: `flowchart LR
     A@{ shape: doc, label: "文件" } --> B@{ shape: cloud, label: "雲" }` },
 { cat: '流程圖', title: '實線／虛線／粗線', desc: '--> 、-.-> 、==>', code: `flowchart LR
     A --> B -.-> C ==> D` },
@@ -289,7 +284,7 @@ Power,Industry,60` },
     2024 : 開始學習
     2025 : 熟練 : 分享
     2026 : 精通` },
-{ cat: '心智圖與時間軸', title: '看板', desc: 'kanban，欄位下縮排卡片', code: `kanban
+{ cat: '心智圖與時間軸', notion: true, title: '看板', desc: 'kanban，欄位下縮排卡片', code: `kanban
   todo[待辦]
     a[寫文件]
   done[完成]
