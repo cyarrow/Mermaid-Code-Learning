@@ -7,26 +7,56 @@
 <meta name="claude:search" content="互動式 Mermaid 語法學習工具，包含循序漸進的課程、可搜尋的語法速查卡、即時預覽的練習場，以及可直接拖拉節點、填表產生程式碼的圖表產生器。涵蓋流程圖、循序圖、類別圖、狀態圖、ER 圖、甘特圖、圓餅圖、心智圖、Git 圖等。類似 Mermaid Live Editor 加上教學與速查表。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></symbol>
+  <symbol id="i-shapes" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><circle cx="17" cy="7" r="4"/><path d="M17 14l4 7h-8z"/><path d="M7 11v4h6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-zin" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 8v6"/><path d="M8 11h6"/></symbol>
+  <symbol id="i-zout" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/></symbol>
+  <symbol id="i-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/></symbol>
+</defs></svg>
 <header class="top">
   <div class="top-in">
     <a class="brand" href="#learn" aria-label="回到課程">
-      <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
-        <rect x="3" y="5" width="16" height="11" rx="3" fill="#fff"/>
-        <rect x="29" y="5" width="16" height="11" rx="3" fill="#fff" opacity=".55"/>
-        <path d="M24 30 L33 38 L24 46 L15 38 Z" fill="#ff5a64"/>
-        <path d="M11 16 V24 H37 V16 M24 24 V30" stroke="#fff" stroke-width="2.5" fill="none"/>
+      <svg class="logo" viewBox="0 0 48 48" width="38" height="38" aria-hidden="true">
+        <rect x="1" y="1" width="46" height="46" rx="11" class="logo-bg"/>
+        <rect x="9" y="10" width="12" height="8" rx="2.5" class="logo-n"/>
+        <rect x="27" y="10" width="12" height="8" rx="2.5" class="logo-n2"/>
+        <path d="M15 18v5h18v-5M24 23v5" class="logo-l"/>
+        <path d="M24 28l6 5-6 5-6-5z" class="logo-d"/>
       </svg>
       <span><b>Mermaid 圖表學習室</b><small>用文字畫圖：課程、速查、練習、產生器</small></span>
     </a>
     <nav class="tabs" aria-label="主要功能">
-      <a href="#learn" data-view="learn">課程</a>
-      <a href="#reference" data-view="reference">語法速查</a>
-      <a href="#playground" data-view="playground">練習場</a>
-      <a href="#builder" data-view="builder">圖表產生器</a>
+      <a href="#learn" data-view="learn"><svg class="i"><use href="#i-book"/></svg>課程</a>
+      <a href="#reference" data-view="reference"><svg class="i"><use href="#i-search"/></svg>語法速查</a>
+      <a href="#playground" data-view="playground"><svg class="i"><use href="#i-code"/></svg>練習場</a>
+      <a href="#builder" data-view="builder"><svg class="i"><use href="#i-shapes"/></svg>圖表產生器</a>
     </nav>
   </div>
 </header>
@@ -46,21 +76,21 @@
         <div class="extabs" id="lEx" role="tablist" aria-label="範例"></div>
         <div class="split">
           <div class="ed">
-            <div class="ed-h"><span>程式碼（可直接修改）</span>
-              <span class="ed-btns"><button class="btn sm ghost" id="lReset">重設</button><button class="btn sm ghost" id="lCopy">複製</button><button class="btn sm" id="lToPlay">到練習場</button></span></div>
+            <div class="ed-h"><span><svg class="i"><use href="#i-code"/></svg>程式碼（可直接修改）</span>
+              <span class="ed-btns"><button class="btn sm ghost" id="lReset"><svg class="i"><use href="#i-reset"/></svg>重設</button><button class="btn sm ghost" id="lCopy"><svg class="i"><use href="#i-copy"/></svg>複製</button><button class="btn sm" id="lToPlay"><svg class="i"><use href="#i-send"/></svg>到練習場</button></span></div>
             <textarea id="lCode" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="範例程式碼"></textarea>
           </div>
-          <div class="pv"><div class="pv-h">即時預覽</div><div class="pv-b" id="lPrev"></div></div>
+          <div class="pv"><div class="pv-h"><span><svg class="i"><use href="#i-eye"/></svg>即時預覽</span></div><div class="pv-b" id="lPrev"></div></div>
         </div>
         <pre class="err" id="lErr" hidden></pre>
       </div>
       <div class="two">
-        <div class="card"><h3>語法重點 <small>點一下即可複製</small></h3><table class="pts" id="lPoints"></table></div>
-        <div class="card task"><h3>動手試試</h3><ol id="lTasks"></ol></div>
+        <div class="card"><h3><svg class="i"><use href="#i-list"/></svg>語法重點 <small>點一下即可複製</small></h3><table class="pts" id="lPoints"></table></div>
+        <div class="card task"><h3><svg class="i"><use href="#i-target"/></svg>動手試試</h3><ol id="lTasks"></ol></div>
       </div>
       <div class="lfoot">
-        <button class="btn ghost" id="lPrevBtn">← 上一課</button>
-        <button class="btn" id="lNextBtn">完成，下一課 →</button>
+        <button class="btn ghost" id="lPrevBtn"><svg class="i"><use href="#i-left"/></svg>上一課</button>
+        <button class="btn" id="lNextBtn"><span>完成，下一課</span><svg class="i"><use href="#i-right"/></svg></button>
       </div>
     </article>
   </section>
@@ -69,7 +99,7 @@
   <section class="view" id="v-reference" hidden>
     <div class="refbar">
       <h2>語法速查</h2>
-      <input type="search" id="refQ" placeholder="搜尋：菱形、alt、甘特、classDef…" aria-label="搜尋語法">
+      <label class="search"><svg class="i"><use href="#i-search"/></svg><input type="search" id="refQ" placeholder="搜尋：菱形、alt、甘特、classDef…" aria-label="搜尋語法"><kbd>/</kbd></label>
       <div class="chips" id="refCats"></div>
     </div>
     <p class="hint" id="refCount"></p>
@@ -83,18 +113,18 @@
       <label>主題 <select id="pTheme">
         <option value="auto">自動</option><option value="default">default</option><option value="neutral">neutral</option>
         <option value="dark">dark</option><option value="forest">forest</option><option value="base">base</option></select></label>
-      <span class="zoom"><button class="btn sm ghost" id="zOut" aria-label="縮小">−</button><button class="btn sm ghost" id="zFit">符合</button><button class="btn sm ghost" id="zIn" aria-label="放大">＋</button></span>
+      <span class="zoom"><button class="btn sm ghost icon" id="zOut" aria-label="縮小"><svg class="i"><use href="#i-zout"/></svg></button><button class="btn sm ghost" id="zFit">符合</button><button class="btn sm ghost icon" id="zIn" aria-label="放大"><svg class="i"><use href="#i-zin"/></svg></button></span>
       <span class="grow"></span>
-      <button class="btn sm ghost" id="pCopy">複製程式碼</button>
-      <button class="btn sm ghost" id="pCopyMd">複製 Markdown</button>
-      <button class="btn sm ghost" id="pCopySvg">複製 SVG</button>
-      <button class="btn sm dl" id="pDlSvg">下載 SVG</button>
-      <button class="btn sm dl" id="pDlPng">下載 PNG</button>
+      <button class="btn sm ghost" id="pCopy"><svg class="i"><use href="#i-copy"/></svg>複製程式碼</button>
+      <button class="btn sm ghost" id="pCopyMd"><svg class="i"><use href="#i-copy"/></svg>Markdown</button>
+      <button class="btn sm ghost" id="pCopySvg"><svg class="i"><use href="#i-svg"/></svg>複製 SVG</button>
+      <button class="btn sm ghost dl" id="pDlSvg"><svg class="i"><use href="#i-dl"/></svg>SVG</button>
+      <button class="btn sm dl" id="pDlPng"><svg class="i"><use href="#i-dl"/></svg>PNG</button>
     </div>
     <div class="split play">
-      <div class="ed"><div class="ed-h"><span>編輯器 <small>Tab 縮排 · Ctrl+Enter 立即更新 · 自動儲存</small></span></div>
+      <div class="ed"><div class="ed-h"><span><svg class="i"><use href="#i-code"/></svg>編輯器 <small>Tab 縮排 · Ctrl+Enter 立即更新 · 自動儲存</small></span></div>
         <textarea id="pCode" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Mermaid 程式碼"></textarea></div>
-      <div class="pv"><div class="pv-h">預覽</div><div class="pv-b zoomable" id="pPrev"></div></div>
+      <div class="pv"><div class="pv-h"><span><svg class="i"><use href="#i-eye"/></svg>預覽</span></div><div class="pv-b zoomable" id="pPrev"></div></div>
     </div>
     <pre class="err" id="pErr" hidden></pre>
   </section>
@@ -111,10 +141,10 @@
     <div class="bwrap">
       <div class="bed" id="bEditor"></div>
       <div class="bout">
-        <div class="pv"><div class="pv-h">Mermaid 實際渲染</div><div class="pv-b" id="bPrev"></div></div>
+        <div class="pv"><div class="pv-h"><span><svg class="i"><use href="#i-eye"/></svg>Mermaid 實際渲染</span></div><div class="pv-b" id="bPrev"></div></div>
         <pre class="err" id="bErr" hidden></pre>
         <div class="code-out">
-          <div class="ed-h"><span>產生的程式碼</span><span class="ed-btns"><button class="btn sm ghost" id="bCopy">複製</button><button class="btn sm" id="bToPlay">到練習場編輯</button></span></div>
+          <div class="ed-h"><span><svg class="i"><use href="#i-code"/></svg>產生的程式碼</span><span class="ed-btns"><button class="btn sm ghost" id="bCopy"><svg class="i"><use href="#i-copy"/></svg>複製</button><button class="btn sm" id="bToPlay"><svg class="i"><use href="#i-send"/></svg>到練習場編輯</button></span></div>
           <pre id="bCode"></pre>
         </div>
       </div>

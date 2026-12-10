@@ -10,9 +10,39 @@ const store = {
 const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
 
+const ic = (n, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+/* 容器進場（WAAPI，可被打斷）：重新觸發時先取消進行中的動畫 */
+function enter(el, dist = 6, dur = 220) {
+  if (!el || !el.animate) return;
+  el.getAnimations().forEach(a => a.cancel());
+  el.animate(reduced() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateY(${dist}px)` }, { opacity: 1, transform: 'none' }],
+    { duration: dur, easing: EASE_OUT });
+}
+/* clip-path 分頁指示器：把選取狀態的複本裁切到目前的分頁，文字與底色一起移動 */
+function clipTabs(box, items) {
+  const copy = document.createElement('div');
+  copy.className = 'tab-copy noanim'; copy.setAttribute('aria-hidden', 'true');
+  box.appendChild(copy);
+  const sync = () => { copy.innerHTML = items().map(el => `<span>${el.innerHTML}</span>`).join(''); };
+  sync();
+  let cur = -1;
+  function set(i, animate = true) {
+    const els = items(), a = els[i]; if (!a) return;
+    if (!animate) copy.classList.add('noanim');
+    const L = a.offsetLeft - 4, R = copy.scrollWidth - (L + a.offsetWidth);
+    copy.style.clipPath = `inset(0 ${Math.max(0, R)}px 0 ${L}px round 9px)`;
+    cur = i;
+    if (!animate) { copy.offsetWidth; requestAnimationFrame(() => copy.classList.remove('noanim')); }
+  }
+  new ResizeObserver(() => { if (cur >= 0) set(cur, false); }).observe(box);
+  return { set, sync };
+}
+
 let toastT;
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+function toast(msg, icon = 'check') {
+  const t = $('#toast'); t.innerHTML = ic(icon) + '<span></span>'; t.lastChild.textContent = msg; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800);
 }
 async function copy(text, label = '已複製到剪貼簿') {
@@ -21,7 +51,7 @@ async function copy(text, label = '已複製到剪貼簿') {
     const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
     document.body.appendChild(ta); ta.select();
     let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
-    ta.remove(); toast(ok ? label : '無法自動複製，請手動選取');
+    ta.remove(); toast(ok ? label : '無法自動複製，請手動選取', ok ? 'check' : 'alert');
   }
 }
 
@@ -63,16 +93,20 @@ function enhanceEditor(ta, onChange, now) {
 }
 
 const refreshers = [];
-const App = window.App = { $, $$, esc, store, debounce, toast, copy, draw, enhanceEditor, inFrame, refreshers, openInPlayground: null };
+const App = window.App = { $, $$, esc, ic, enter, clipTabs, reduced, store, debounce, toast, copy, draw, enhanceEditor, inFrame, refreshers, openInPlayground: null };
 
 /* ---------------- 路由 ---------------- */
 const VIEWS = ['learn', 'reference', 'playground', 'builder'];
 const onShow = {};
+const navTabs = clipTabs($('.tabs'), () => $$('.tabs > a'));
+let curView = null;
 function route() {
   const h = location.hash.slice(1);
   const v = VIEWS.includes(h) ? h : 'learn';
   for (const id of VIEWS) $('#v-' + id).hidden = id !== v;
-  for (const a of $$('.tabs a')) a.classList.toggle('on', a.dataset.view === v);
+  $$('.tabs > a').forEach((a, i) => { const on = a.dataset.view === v; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); if (on) navTabs.set(i, curView !== null); });
+  if (curView !== null && curView !== v) enter($('#v-' + v));
+  curView = v;
   store.set('view', v);
   onShow[v] && onShow[v]();
 }
@@ -82,19 +116,21 @@ App.onShow = onShow;
 const L = window.LESSONS;
 let li = Math.min(store.get('lesson', 0), L.length - 1), ei = 0;
 const done = new Set(store.get('done', []));
+let justDone = null;
 const edits = store.get('edits', {});
 
 function renderLessonList() {
   let g = '', h = '';
   L.forEach((l, i) => {
     if (l.group !== g) { g = l.group; h += `<h4>${esc(g)}</h4>`; }
-    const cls = [i === li ? 'cur' : '', done.has(l.id) ? 'done' : ''].join(' ');
-    h += `<button class="${cls}" data-i="${i}" ${i === li ? 'aria-current="true"' : ''}><span class="n">${done.has(l.id) ? '✓' : i + 1}</span><span>${esc(l.title)}</span></button>`;
+    const cls = [i === li ? 'cur' : '', done.has(l.id) ? 'done' : '', l.id === justDone ? 'just' : ''].join(' ');
+    h += `<button class="${cls}" data-i="${i}" ${i === li ? 'aria-current="true"' : ''}><span class="n">${done.has(l.id) ? ic('check') : i + 1}</span><span>${esc(l.title)}</span></button>`;
   });
   $('#lessonList').innerHTML = h;
   const n = L.filter(l => done.has(l.id)).length;
   $('#progTxt').textContent = `${n} / ${L.length}`;
-  $('#progBar').style.width = (n / L.length * 100) + '%';
+  $('#progBar').style.transform = `scaleX(${n / L.length})`;
+  justDone = null;
   $('#lessonList .cur')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
@@ -108,10 +144,11 @@ function openLesson(i, scroll) {
   $('#lTasks').innerHTML = l.tasks.map(t => `<li>${esc(t)}</li>`).join('');
   $('#lEx').innerHTML = l.examples.map((e, j) => `<button role="tab" data-j="${j}">${esc(e.label)}</button>`).join('');
   $('#lPrevBtn').disabled = li === 0;
-  $('#lNextBtn').textContent = li === L.length - 1 ? '完成全部課程 ✓' : '完成，下一課 →';
+  $('#lNextBtn span').textContent = li === L.length - 1 ? '完成全部課程' : '完成，下一課';
   renderLessonList();
   loadExample(0);
-  if (scroll) $('#lesson').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (scroll !== undefined) enter($('#lesson'), 8, 240);
+  if (scroll) $('#lesson').scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
 }
 function exKey() { return L[li].id + ':' + ei; }
 function loadExample(j) {
@@ -123,7 +160,7 @@ function loadExample(j) {
 function drawLesson() { return draw($('#lCode').value, $('#lPrev'), $('#lErr')); }
 const saveEdits = debounce(() => store.set('edits', edits), 400);
 
-$('#lessonList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) openLesson(+b.dataset.i, innerWidth < 1000); });
+$('#lessonList').addEventListener('click', e => { const b = e.target.closest('button'); if (b && +b.dataset.i !== li) openLesson(+b.dataset.i, innerWidth < 1020); });
 $('#lEx').addEventListener('click', e => { const b = e.target.closest('button'); if (b) loadExample(+b.dataset.j); });
 enhanceEditor($('#lCode'), () => { edits[exKey()] = $('#lCode').value; saveEdits(); drawLesson(); });
 $('#lReset').onclick = () => { delete edits[exKey()]; store.set('edits', edits); loadExample(ei); toast('已還原範例'); };
@@ -132,6 +169,7 @@ $('#lToPlay').onclick = () => App.openInPlayground($('#lCode').value);
 $('#lPoints').addEventListener('click', e => { const c = e.target.closest('code'); if (c) copy(c.textContent); });
 $('#lPrevBtn').onclick = () => openLesson(li - 1, true);
 $('#lNextBtn').onclick = () => {
+  if (!done.has(L[li].id)) justDone = L[li].id;
   done.add(L[li].id); store.set('done', [...done]);
   if (li < L.length - 1) openLesson(li + 1, true);
   else { renderLessonList(); toast('恭喜完成全部課程！'); }
@@ -151,31 +189,36 @@ function renderMini(box) {
   box.dataset.done = '1';
   MM.render(c.code).then(r => { box.innerHTML = r.error ? `<span class="ph">預覽失敗</span>` : r.svg; });
 }
-function renderRef() {
+function renderRef(stagger) {
   const q = $('#refQ').value.trim().toLowerCase();
   $$('#refCats button').forEach(b => b.classList.toggle('on', b.dataset.c === cat));
   const list = C.map((c, k) => ({ c, k })).filter(({ c }) =>
     (cat === '全部' || c.cat === cat) &&
     (!q || (c.title + c.desc + c.code + c.cat).toLowerCase().includes(q)));
   $('#refCount').textContent = `共 ${list.length} 張語法卡 · 每張都可複製或送到練習場修改`;
-  $('#refGrid').innerHTML = list.length ? list.map(({ c, k }) => `
-    <div class="rc">
+  // 錯落只給前 8 張，間隔遞減（35→5ms），整體 <300ms；之後的卡片直接出現
+  const D = [0, 35, 65, 90, 110, 125, 135, 140];
+  $('#refGrid').innerHTML = list.length ? list.map(({ c, k }, n) => `
+    <div class="rc${stagger && n < 8 ? ' stag' : ''}"${stagger && n < 8 ? ` style="--d:${D[n]}ms"` : ''}>
       <div class="rc-h"><span class="cat">${esc(c.cat)}</span><b>${esc(c.title)}</b><p>${esc(c.desc)}</p></div>
       <pre><code>${esc(c.code)}</code></pre>
       <div class="mini" data-k="${k}"><span class="ph">載入預覽…</span></div>
-      <div class="acts"><button class="btn sm ghost" data-copy="${k}">複製</button><button class="btn sm" data-play="${k}">在練習場開啟</button></div>
+      <div class="acts"><button class="btn sm ghost" data-copy="${k}">${ic('copy')}複製</button><button class="btn sm" data-play="${k}">${ic('send')}在練習場開啟</button></div>
     </div>`).join('') : '<p class="empty">找不到符合的語法，換個關鍵字試試。</p>';
   $$('#refGrid .mini').forEach(m => io.observe(m));
 }
-$('#refCats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cat = b.dataset.c; renderRef(); } });
-$('#refQ').addEventListener('input', debounce(renderRef, 200));
+$('#refCats').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.c !== cat) { cat = b.dataset.c; renderRef(); } });
+$('#refQ').addEventListener('input', debounce(() => renderRef(), 200));
 $('#refGrid').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.copy) copy(C[+b.dataset.copy].code);
   if (b.dataset.play) App.openInPlayground(C[+b.dataset.play].code);
 });
 let refBuilt = false;
-onShow.reference = () => { if (!refBuilt) { refBuilt = true; renderRef(); } };
+onShow.reference = () => { if (!refBuilt) { refBuilt = true; renderRef(true); } };
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !$('#v-reference').hidden && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) { e.preventDefault(); $('#refQ').focus(); }
+});
 refreshers.push(() => { if (refBuilt) $$('#refGrid .mini[data-done]').forEach(m => { delete m.dataset.done; io.observe(m); }); });
 
 /* ---------------- 練習場 ---------------- */
@@ -211,18 +254,18 @@ $('#pTpl').onchange = e => {
 };
 $('#pCopy').onclick = () => copy(pCode.value);
 $('#pCopyMd').onclick = () => copy('```mermaid\n' + pCode.value.trim() + '\n```\n', '已複製 Markdown 區塊');
-$('#pCopySvg').onclick = () => lastSvg ? copy(lastSvg, '已複製 SVG 原始碼') : toast('目前沒有圖表');
+$('#pCopySvg').onclick = () => lastSvg ? copy(lastSvg, '已複製 SVG 原始碼') : toast('目前沒有圖表', 'alert');
 if (inFrame) $$('.dl').forEach(b => b.hidden = true); // 嵌入檢視器時不支援下載，只提供複製
 
 function download(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-$('#pDlSvg').onclick = () => lastSvg ? download(new Blob([lastSvg], { type: 'image/svg+xml' }), 'mermaid-diagram.svg') : toast('目前沒有圖表');
+$('#pDlSvg').onclick = () => lastSvg ? download(new Blob([lastSvg], { type: 'image/svg+xml' }), 'mermaid-diagram.svg') : toast('目前沒有圖表', 'alert');
 $('#pDlPng').onclick = async () => {
   // 使用不含 HTML 標籤的版本渲染，避免 canvas 被污染無法輸出
   const r = await MM.render(pCode.value, { theme: $('#pTheme').value, htmlLabels: false });
-  if (r.error) return toast('圖表有錯誤，無法輸出');
+  if (r.error) return toast('圖表有錯誤，無法輸出', 'alert');
   const tmp = document.createElement('div'); tmp.innerHTML = r.svg; const s = tmp.querySelector('svg');
   const vb = s.viewBox.baseVal; const w = Math.ceil(vb.width || 800), h = Math.ceil(vb.height || 600);
   s.setAttribute('width', w); s.setAttribute('height', h); s.style.maxWidth = 'none';
@@ -231,10 +274,10 @@ $('#pDlPng').onclick = async () => {
     const sc = 2, cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
     const ctx = cv.getContext('2d'); ctx.fillStyle = getComputedStyle(pPrev).backgroundColor || '#fff';
     ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, cv.width, cv.height);
-    try { cv.toBlob(b => b ? download(b, 'mermaid-diagram.png') : toast('PNG 輸出失敗，請改用 SVG')); }
-    catch (e) { toast('PNG 輸出失敗，請改用 SVG'); }
+    try { cv.toBlob(b => b ? download(b, 'mermaid-diagram.png') : toast('PNG 輸出失敗，請改用 SVG', 'alert')); }
+    catch (e) { toast('PNG 輸出失敗，請改用 SVG', 'alert'); }
   };
-  img.onerror = () => toast('PNG 輸出失敗，請改用 SVG');
+  img.onerror = () => toast('PNG 輸出失敗，請改用 SVG', 'alert');
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(s));
 };
 App.openInPlayground = code => { pCode.value = code; location.hash = '#playground'; route(); drawPlay(); toast('已送到練習場'); };

@@ -1,6 +1,9 @@
 /* 圖表產生器：直覺操作 → 即時產生 Mermaid 程式碼 */
 {
-const { $, $$, esc, store, debounce, toast, copy, draw, refreshers } = App;
+const { $, $$, esc, ic, clipTabs, store, debounce, toast, copy, draw, refreshers } = App;
+const MV = `<button class="ibtn" data-a="up" aria-label="上移">${ic('up')}</button><button class="ibtn" data-a="down" aria-label="下移">${ic('down')}</button><button class="ibtn del" data-a="del" aria-label="刪除">${ic('x')}</button>`;
+/* 只對剛新增的那一列加上進場轉場 */
+const markFresh = (box, sel) => { const r = sel && box.querySelector(sel); if (r) r.classList.add('enter'); };
 const B = {};
 let kind = store.get('bKind', 'flow');
 let curCode = '';
@@ -17,14 +20,17 @@ const update = debounce(async () => {
   await draw(curCode, $('#bPrev'), $('#bErr'));
 }, 120);
 
+let bTabs = null;
 function show(k) {
   if (!B[k]) k = 'flow';
+  const first = !bTabs; if (first) bTabs = clipTabs($('#bTabs'), () => $$('#bTabs > button'));
   kind = k; store.set('bKind', k);
-  $$('#bTabs button').forEach(b => { b.classList.toggle('on', b.dataset.b === k); b.setAttribute('aria-selected', b.dataset.b === k); });
+  $$('#bTabs > button').forEach((b, i) => { const on = b.dataset.b === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) bTabs.set(i, !first); });
+  if (!first) App.enter($('#bEditor'), 4, 200);
   B[k].mount($('#bEditor'));
   update();
 }
-$('#bTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.b); });
+$('#bTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.b !== kind) show(b.dataset.b); });
 $('#bCopy').onclick = () => copy(curCode);
 $('#bToPlay').onclick = () => App.openInPlayground(curCode);
 let built = false;
@@ -130,7 +136,7 @@ const F = {
   addNode(x, y, from) {
     this.commit();
     const n = { id: this.newId(), label: '新步驟', shape: 'rect', x, y };
-    this.s.nodes.push(n);
+    this.s.nodes.push(n); this.fresh = n.id;
     if (from) this.s.edges.push({ from, to: n.id, type: 'arrow', label: '' });
     this.sel = { k: 'n', id: n.id }; this.after(true);
     setTimeout(() => { const i = $('#fLabel'); if (i) { i.focus(); i.select(); } }, 30);
@@ -158,7 +164,7 @@ const F = {
       L.push(`    ${e.from} ${sy}${e.label ? `|"${q(e.label)}"|` : ''} ${e.to}`);
     }
     for (const n of s.nodes) {
-      const st = [n.fill && `fill:${n.fill}`, n.stroke && `stroke:${n.stroke}`, n.stroke && 'stroke-width:2px'].filter(Boolean);
+      const st = [n.fill && `fill:${n.fill}`, n.fill && 'color:#0f172a', n.stroke && `stroke:${n.stroke}`, n.stroke && 'stroke-width:2px'].filter(Boolean);
       if (st.length) L.push(`    style ${n.id} ${st.join(',')}`);
     }
     return L.join('\n');
@@ -167,11 +173,11 @@ const F = {
   mount(el) {
     el.innerHTML = `
       <div class="canvas-tools">
-        <button class="btn sm" id="fAdd">＋ 新增節點</button>
+        <button class="btn sm" id="fAdd">${ic('plus')}新增節點</button>
         <label class="fld" style="flex-direction:row;align-items:center;gap:6px">方向
           <select id="fDir">${[['TD', '上 → 下'], ['LR', '左 → 右'], ['BT', '下 → 上'], ['RL', '右 → 左']].map(([v, l]) => opt(v, `${v}（${l}）`, this.s.dir)).join('')}</select></label>
-        <button class="btn sm ghost" id="fLayout" title="依照連線自動排列節點">自動排列</button>
-        <button class="btn sm ghost" id="fUndo" title="Ctrl+Z">復原</button>
+        <button class="btn sm ghost" id="fLayout" title="依照連線自動排列節點">${ic('grid')}自動排列</button>
+        <button class="btn sm ghost" id="fUndo" title="Ctrl+Z">${ic('undo')}復原</button>
         <select id="fPreset" aria-label="載入範例"><option value="">載入範例…</option>${opt('login', '登入流程')}${opt('shop', '購物流程')}${opt('blank', '空白畫布')}</select>
       </div>
       <div class="canvas-wrap"><svg id="fcSvg" aria-label="流程圖畫布"><defs>
@@ -223,11 +229,12 @@ const F = {
       const [w] = nsize(n);
       const st = [n.fill && `--nf:${n.fill}`, n.stroke && `--ns:${n.stroke}`].filter(Boolean).join(';');
       return `<g class="node ${sel?.k === 'n' && sel.id === n.id ? 'sel' : ''}" data-n="${esc(n.id)}" transform="translate(${n.x},${n.y})">
-        <g style="${st}">${shapeSvg(n.shape, ...nsize(n))}</g>
+        <g style="${st}" class="${this.fresh === n.id ? 'pop' : ''}">${shapeSvg(n.shape, ...nsize(n))}</g>
         <text class="lbl" style="${n.fill ? 'fill:#10131a' : ''}">${esc(n.label || n.id)}</text>
         <circle class="handle" data-h="${esc(n.id)}" cx="${w / 2 + 2}" cy="0" r="7"><title>拖曳到其他節點以建立連線</title></circle>
       </g>`;
     }).join('');
+    this.fresh = null;
   },
 
   bindCanvas() {
@@ -344,8 +351,8 @@ const F = {
           <button class="btn sm ghost" id="fNoColor">清除顏色</button>
         </div>
         <div class="row" style="margin-top:12px">
-          <button class="btn sm" id="fNext">＋ 從這裡接下一步</button>
-          <button class="btn sm red" id="fDel">刪除節點</button>
+          <button class="btn sm" id="fNext">${ic('plus')}從這裡接下一步</button>
+          <button class="btn sm red" id="fDel">${ic('trash')}刪除節點</button>
         </div></div>`;
       $('#fLabel').oninput = e => { n.label = e.target.value; this.save(); this.drawCanvas(); update(); };
       $('#fLabel').onfocus = () => this.commit();
@@ -373,8 +380,8 @@ const F = {
           <label class="fld" style="flex:1">線上文字（可留空）<input type="text" id="eLabel" value="${esc(e.label)}" placeholder="例如：是、否"></label>
         </div>
         <div class="row" style="margin-top:12px">
-          <button class="btn sm ghost" id="eRev">反轉方向</button>
-          <button class="btn sm red" id="eDel">刪除連線</button>
+          <button class="btn sm ghost" id="eRev">${ic('swap')}反轉方向</button>
+          <button class="btn sm red" id="eDel">${ic('trash')}刪除連線</button>
         </div></div>`;
       $('#eType').onchange = x => { this.commit(); e.type = x.target.value; this.after(); };
       $('#eLabel').onfocus = () => this.commit();
@@ -383,12 +390,12 @@ const F = {
       $('#eDel').onclick = () => this.delSel();
     } else {
       P.innerHTML = `<div class="bsec"><h3>怎麼操作</h3>
-        <ul class="note" style="padding-left:1.2em;margin:0;line-height:1.9">
-          <li><b>雙擊空白處</b>或按「＋ 新增節點」建立節點</li>
-          <li><b>拖曳節點</b>移動位置（Mermaid 會自動排版，位置只影響畫布）</li>
-          <li>從節點右側的<b style="color:var(--red)">紅點</b>拖到另一個節點＝建立連線；拖到空白處＝建立新節點並連線</li>
-          <li><b>點一下</b>節點或連線即可修改文字、形狀、顏色、線條樣式</li>
-          <li><span class="kbd">Delete</span> 刪除選取項目　<span class="kbd">Ctrl</span>+<span class="kbd">Z</span> 復原</li>
+        <ul class="howto">
+          <li><span class="k">${ic('plus')}</span><span><b>雙擊空白處</b>或按「新增節點」建立節點</span></li>
+          <li><span class="k">${ic('grid')}</span><span><b>拖曳節點</b>移動位置（Mermaid 會自動排版，位置只影響畫布）</span></li>
+          <li><span class="k">${ic('send')}</span><span>從節點右側的<b style="color:var(--acc)">綠點</b>拖到另一個節點＝建立連線；拖到空白處＝建立新節點並連線</span></li>
+          <li><span class="k">${ic('shapes')}</span><span><b>點一下</b>節點或連線即可修改文字、形狀、顏色、線條樣式</span></li>
+          <li><span class="k">${ic('undo')}</span><span><kbd>Delete</kbd> 刪除選取項目　<kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原</span></li>
         </ul></div>`;
     }
   },
@@ -447,37 +454,36 @@ const S = {
         <select data-f="to" aria-label="接收者">${pOpts(it.to)}</select>
         <select data-f="act" aria-label="啟動" title="啟動長條">${opt('', '—', it.act)}${opt('+', '+ 啟動', it.act)}${opt('-', '− 結束', it.act)}</select>
         <input type="text" data-f="text" value="${esc(it.text)}" placeholder="訊息內容">`;
-      else if (it.k === 'note') body = `<b class="note">註記</b><select data-f="pos">${opt('right of', '右側', it.pos)}${opt('left of', '左側', it.pos)}${opt('over', '上方', it.pos)}</select>
+      else if (it.k === 'note') body = `<span class="tag">Note</span><select data-f="pos">${opt('right of', '右側', it.pos)}${opt('left of', '左側', it.pos)}${opt('over', '上方', it.pos)}</select>
         <select data-f="who">${pOpts(it.who)}</select>${it.pos === 'over' ? `<select data-f="who2" title="跨到">${opt('', '（只有一位）', it.who2 || '')}${pOpts(it.who2)}</select>` : ''}
         <input type="text" data-f="text" value="${esc(it.text)}" placeholder="註記內容">`;
       else if (it.k === 'block') body = `<select data-f="t">${BLOCKS.map(([v, l]) => opt(v, l, it.t)).join('')}</select><input type="text" data-f="text" value="${esc(it.text)}" placeholder="條件說明">`;
-      else if (it.k === 'else') body = `<b class="note">else / and</b><input type="text" data-f="text" value="${esc(it.text)}" placeholder="另一個條件">`;
-      else body = `<b class="note">end（區塊結束）</b>`;
+      else if (it.k === 'else') body = `<span class="tag">else / and</span><input type="text" data-f="text" value="${esc(it.text)}" placeholder="另一個條件">`;
+      else body = `<span class="tag">end</span><span class="note">區塊結束</span>`;
       if (it.k === 'block') depth++;
-      return `<div class="item" data-i="${i}" ${pad}><span class="ix">${i + 1}</span>${body}
-        <button class="ibtn" data-a="up" aria-label="上移">↑</button><button class="ibtn" data-a="down" aria-label="下移">↓</button><button class="ibtn" data-a="del" aria-label="刪除">✕</button></div>`;
+      return `<div class="item" data-i="${i}" ${pad}><span class="ix">${i + 1}</span>${body}${MV}</div>`;
     }).join('');
     el.innerHTML = `
       <div class="bsec"><h3>參與者</h3><div class="ilist" id="sParts">${s.parts.map((p, i) => `
         <div class="item" data-p="${i}"><select data-f="type">${opt('participant', '方框 participant', p.type)}${opt('actor', '人物 actor', p.type)}</select>
-        <input type="text" data-f="label" value="${esc(p.label)}" placeholder="名稱">
-        <button class="ibtn" data-a="up" aria-label="上移">↑</button><button class="ibtn" data-a="down" aria-label="下移">↓</button><button class="ibtn" data-a="del" aria-label="刪除">✕</button></div>`).join('')}</div>
-        <div class="row" style="margin-top:10px"><button class="btn sm ghost" id="sAddP">＋ 新增參與者</button>
-        <label class="fld" style="flex-direction:row;align-items:center;gap:6px;margin-left:auto"><input type="checkbox" id="sAuto" ${s.auto ? 'checked' : ''}> 自動編號 autonumber</label></div></div>
+        <input type="text" data-f="label" value="${esc(p.label)}" placeholder="名稱" aria-label="參與者名稱">${MV}</div>`).join('')}</div>
+        <div class="row" style="margin-top:10px"><button class="btn sm ghost" id="sAddP">${ic('plus')}新增參與者</button>
+        <label class="fld chk" style="margin-left:auto"><input type="checkbox" id="sAuto" ${s.auto ? 'checked' : ''}> 自動編號 autonumber</label></div></div>
       <div class="bsec"><h3>訊息與流程</h3><div class="ilist" id="sItems">${itemsH || '<p class="note">還沒有訊息，從下方按鈕新增。</p>'}</div>
         <div class="row" style="margin-top:10px">
-          <button class="btn sm" data-add="msg">＋ 訊息</button><button class="btn sm ghost" data-add="note">＋ 註記</button>
-          <button class="btn sm ghost" data-add="block">＋ 區塊開始</button><button class="btn sm ghost" data-add="else">＋ else/and</button><button class="btn sm ghost" data-add="end">＋ end</button>
+          <button class="btn sm" data-add="msg">${ic('plus')}訊息</button><button class="btn sm ghost" data-add="note">${ic('plus')}註記</button>
+          <button class="btn sm ghost" data-add="block">${ic('plus')}區塊開始</button><button class="btn sm ghost" data-add="else">${ic('plus')}else/and</button><button class="btn sm ghost" data-add="end">${ic('plus')}end</button>
         </div><p class="note" style="margin-top:8px">區塊（loop、alt…）要用「end」結束；alt 用 else 分支，par 用 and。縮排會自動處理。</p></div>`;
+    markFresh(el, this.fresh); this.fresh = null;
     $('#sAuto').onchange = e => { s.auto = e.target.checked; this.save(); };
-    $('#sAddP').onclick = () => { s.parts.push({ id: 'P' + (s.seq++), label: '參與者' + (s.parts.length + 1), type: 'participant' }); this.save(); this.render(); };
+    $('#sAddP').onclick = () => { s.parts.push({ id: 'P' + (s.seq++), label: '參與者' + (s.parts.length + 1), type: 'participant' }); this.fresh = `#sParts [data-p="${s.parts.length - 1}"]`; this.save(); this.render(); };
     $$('[data-add]', el).forEach(b => b.onclick = () => {
       const a = s.parts[0]?.id, z = s.parts[1]?.id || a, k = b.dataset.add;
       if (!a) return toast('請先新增參與者');
       s.items.push(k === 'msg' ? { k, from: a, to: z, arrow: '->>', text: '訊息', act: '' }
         : k === 'note' ? { k, pos: 'right of', who: a, text: '註記' }
         : k === 'block' ? { k, t: 'loop', text: '條件' } : k === 'else' ? { k, text: '其他情況' } : { k });
-      this.save(); this.render();
+      this.fresh = `#sItems [data-i="${s.items.length - 1}"]`; this.save(); this.render();
     });
     const wire = (box, arr, isPart) => {
       box.addEventListener('input', e => {
@@ -532,26 +538,26 @@ const Pi = {
   bars() {
     const tot = this.s.slices.reduce((a, x) => a + Math.max(0, +x.value || 0), 0) || 1;
     return this.s.slices.map(x => `<div style="display:flex;gap:8px;align-items:center;font-size:13px"><span style="width:6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.label)}</span>
-      <span style="flex:1;height:10px;background:var(--panel2);border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:${(Math.max(0, +x.value || 0) / tot * 100).toFixed(1)}%;background:${this.s.custom ? esc(x.color) : 'var(--blue)'}"></i></span>
-      <span style="width:4em;text-align:right">${(Math.max(0, +x.value || 0) / tot * 100).toFixed(1)}%</span></div>`).join('');
+      <span style="flex:1;height:8px;background:var(--muted);border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:${(Math.max(0, +x.value || 0) / tot * 100).toFixed(1)}%;background:${this.s.custom ? esc(x.color) : 'var(--acc)'};border-radius:99px"></i></span>
+      <span style="width:4em;text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums">${(Math.max(0, +x.value || 0) / tot * 100).toFixed(1)}%</span></div>`).join('');
   },
   render() {
     const s = this.s, el = this.el;
     el.innerHTML = `<div class="bsec"><h3>圓餅圖設定</h3>
       <div class="row"><label class="fld" style="flex:1">標題<input type="text" id="pT" value="${esc(s.title)}"></label></div>
-      <div class="row"><label class="fld" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="pS" ${s.showData ? 'checked' : ''}> 顯示數值 showData</label>
-      <label class="fld" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="pC" ${s.custom ? 'checked' : ''}> 自訂每塊顏色</label></div></div>
+      <div class="row"><label class="fld chk"><input type="checkbox" id="pS" ${s.showData ? 'checked' : ''}> 顯示數值 showData</label>
+      <label class="fld chk"><input type="checkbox" id="pC" ${s.custom ? 'checked' : ''}> 自訂每塊顏色</label></div></div>
       <div class="bsec"><h3>資料</h3><div class="ilist" id="pList">${s.slices.map((x, i) => `
         <div class="item" data-i="${i}">${s.custom ? `<input type="color" data-f="color" value="${esc(x.color || PALETTE[i % 12])}" aria-label="顏色">` : `<span class="ix">${i + 1}</span>`}
-        <input type="text" data-f="label" value="${esc(x.label)}" placeholder="項目">
-        <input type="number" data-f="value" value="${esc(x.value)}" min="0" step="any" style="width:7.5em" aria-label="數值">
-        <button class="ibtn" data-a="up" aria-label="上移">↑</button><button class="ibtn" data-a="down" aria-label="下移">↓</button><button class="ibtn" data-a="del" aria-label="刪除">✕</button></div>`).join('')}</div>
-        <div class="row" style="margin-top:10px"><button class="btn sm" id="pAdd">＋ 新增項目</button><button class="btn sm ghost" id="pSort">依數值排序</button></div>
+        <input type="text" data-f="label" value="${esc(x.label)}" placeholder="項目" aria-label="項目名稱">
+        <input type="number" data-f="value" value="${esc(x.value)}" min="0" step="any" style="width:7.5em" aria-label="數值">${MV}</div>`).join('')}</div>
+        <div class="row" style="margin-top:10px"><button class="btn sm" id="pAdd">${ic('plus')}新增項目</button><button class="btn sm ghost" id="pSort">${ic('sort')}依數值排序</button></div>
         <div style="display:flex;flex-direction:column;gap:6px;margin-top:14px" id="pBars">${this.bars()}</div></div>`;
+    markFresh(el, this.fresh); this.fresh = null;
     $('#pT').oninput = e => { s.title = e.target.value; this.save(); };
     $('#pS').onchange = e => { s.showData = e.target.checked; this.save(); };
     $('#pC').onchange = e => { s.custom = e.target.checked; this.save(); this.render(); };
-    $('#pAdd').onclick = () => { s.slices.push({ label: '新項目', value: 10, color: PALETTE[s.slices.length % 12] }); this.save(); this.render(); };
+    $('#pAdd').onclick = () => { s.slices.push({ label: '新項目', value: 10, color: PALETTE[s.slices.length % 12] }); this.fresh = `#pList [data-i="${s.slices.length - 1}"]`; this.save(); this.render(); };
     $('#pSort').onclick = () => { s.slices.sort((a, b) => (+b.value || 0) - (+a.value || 0)); this.save(); this.render(); };
     const box = $('#pList');
     box.addEventListener('input', e => { const r = e.target.closest('.item'); if (!r) return; s.slices[+r.dataset.i][e.target.dataset.f] = e.target.value; this.save(); $('#pBars').innerHTML = this.bars(); });
@@ -605,7 +611,7 @@ const G = {
     el.innerHTML = `<div class="bsec"><h3>甘特圖設定</h3>
       <div class="row"><label class="fld" style="flex:1">標題<input type="text" id="gT" value="${esc(s.title)}"></label>
       <label class="fld">座標格式<select id="gA">${[['%m/%d', '月/日'], ['%Y-%m-%d', '年-月-日'], ['%b %d', 'Jan 05'], ['%m月%d日', '1月5日']].map(([v, l]) => opt(v, l, s.axis)).join('')}</select></label></div>
-      <div class="row"><label class="fld" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="gW" ${s.weekends ? 'checked' : ''}> 排除週末 excludes weekends</label></div></div>
+      <div class="row"><label class="fld chk"><input type="checkbox" id="gW" ${s.weekends ? 'checked' : ''}> 排除週末 excludes weekends</label></div></div>
       <div class="bsec"><h3>任務</h3><datalist id="gSecs">${secs.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
       <div class="ilist" id="gList">${s.tasks.map((t, i) => `
         <div class="item" data-i="${i}" style="flex-direction:column;align-items:stretch">
@@ -616,17 +622,17 @@ const G = {
             ${t.mode === 'after' ? `<select data-f="after" aria-label="前一個任務">${s.tasks.filter(x => x.id !== t.id).map(x => opt(x.id, x.name || x.id, t.after)).join('')}</select>`
               : `<input type="date" data-f="start" value="${esc(t.start)}" aria-label="開始日期">`}
             ${t.st === 'milestone' ? '<span class="note">里程碑（0 天）</span>' : `<label class="fld" style="flex-direction:row;align-items:center;gap:4px"><input type="number" data-f="dur" value="${esc(t.dur)}" min="1" style="width:5em" aria-label="天數"> 天</label>`}
-            <span class="grow"></span>
-            <button class="ibtn" data-a="up" aria-label="上移">↑</button><button class="ibtn" data-a="down" aria-label="下移">↓</button><button class="ibtn" data-a="del" aria-label="刪除">✕</button></div>
+            <span class="grow"></span>${MV}</div>
         </div>`).join('')}</div>
-      <div class="row" style="margin-top:10px"><button class="btn sm" id="gAdd">＋ 新增任務</button></div></div>`;
+      <div class="row" style="margin-top:10px"><button class="btn sm" id="gAdd">${ic('plus')}新增任務</button></div></div>`;
+    markFresh(el, this.fresh); this.fresh = null;
     $('#gT').oninput = e => { s.title = e.target.value; this.save(); };
     $('#gA').onchange = e => { s.axis = e.target.value; this.save(); };
     $('#gW').onchange = e => { s.weekends = e.target.checked; this.save(); };
     $('#gAdd').onclick = () => {
       const last = s.tasks[s.tasks.length - 1];
       s.tasks.push({ id: 't' + (s.seq++), sec: last?.sec || '階段一', name: '新任務', st: '', mode: last ? 'after' : 'date', start: today(), after: last?.id || '', dur: 3 });
-      this.save(); this.render();
+      this.fresh = `#gList [data-i="${s.tasks.length - 1}"]`; this.save(); this.render();
     };
     const box = $('#gList');
     box.addEventListener('input', e => {
@@ -681,20 +687,21 @@ const M = {
         <span class="ix">${d === 0 ? '根' : '└'}</span>
         <input type="text" data-f="text" value="${esc(n.text)}" aria-label="節點文字">
         <select data-f="shape" aria-label="形狀">${MSH.map(([v, l]) => opt(v, l, n.shape)).join('')}</select>
-        <button class="ibtn" data-a="add" aria-label="新增子節點" title="新增子節點">＋</button>
-        ${d ? '<button class="ibtn" data-a="del" aria-label="刪除" title="刪除（含子節點）">✕</button>' : ''}</div>`);
+        <button class="ibtn" data-a="add" aria-label="新增子節點" title="新增子節點">${ic('plus')}</button>
+        ${d ? `<button class="ibtn del" data-a="del" aria-label="刪除" title="刪除（含子節點）">${ic('x')}</button>` : ''}</div>`);
       n.kids.forEach((c, i) => walk(c, d + 1, [...path, i]));
     };
     walk(this.s, 0, []);
     this.el.innerHTML = `<div class="bsec"><h3>心智圖結構</h3><p class="note" style="margin-bottom:10px">按「＋」新增子節點，縮排代表層級。輸入的括號會自動換成全形，避免破壞語法。</p>
       <div class="ilist" id="mList">${rows.join('')}</div>
-      <div class="row" style="margin-top:10px"><button class="btn sm ghost" id="mReset">還原範例</button></div></div>`;
+      <div class="row" style="margin-top:10px"><button class="btn sm ghost" id="mReset">${ic('reset')}還原範例</button></div></div>`;
+    markFresh(this.el, this.fresh); this.fresh = null;
     const get = p => p === '' ? this.s : p.split('.').reduce((n, i) => n.kids[+i], this.s);
     const box = $('#mList');
     box.addEventListener('input', e => { const r = e.target.closest('.item'); if (!r) return; get(r.dataset.p)[e.target.dataset.f] = e.target.value; this.save(); });
     box.addEventListener('click', e => {
       const b = e.target.closest('[data-a]'); if (!b) return; const p = b.closest('.item').dataset.p;
-      if (b.dataset.a === 'add') { get(p).kids.push({ text: '新想法', shape: '', kids: [] }); }
+      if (b.dataset.a === 'add') { const n = get(p); n.kids.push({ text: '新想法', shape: '', kids: [] }); this.fresh = `[data-p="${p === '' ? '' : p + '.'}${n.kids.length - 1}"]`; }
       else { const parts = p.split('.'), i = +parts.pop(); get(parts.join('.')).kids.splice(i, 1); }
       this.save(); this.render();
       if (b.dataset.a === 'add') { const ins = $$('#mList input[type=text]'); const last = [...ins].reverse().find(x => x.value === '新想法'); last?.focus(); last?.select(); }

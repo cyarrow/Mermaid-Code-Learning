@@ -7,7 +7,7 @@ window.MM = (() => {
     const t = document.documentElement.dataset.theme;
     if (t === 'dark') return true;
     if (t === 'light') return false;
-    return matchMedia('(prefers-color-scheme: dark)').matches;
+    return true; // 本站預設深色（開發者工具風格），只有明確選擇淺色時才切換
   }
 
   function init(theme, htmlLabels, width) {
