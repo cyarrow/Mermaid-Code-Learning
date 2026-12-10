@@ -34,6 +34,32 @@ config:
 flowchart LR
     A --> B` },
 
+/* ---------- 文字與換行 ---------- */
+{ cat: '文字與換行', title: '節點內換行', desc: '<br> 強制換行（網址、長英文一定要用）', code: `flowchart LR
+    A[第一行<br>第二行] --> B["https://example.com/<br>long/path"]` },
+{ cat: '文字與換行', title: '連線文字換行', desc: '|...<br>...| 線上文字也能換行', code: `flowchart LR
+    A -->|上半句<br>下半句| B` },
+{ cat: '文字與換行', title: 'Markdown 字串換行', desc: '"`...`" 裡直接按 Enter 換行', code: 'flowchart LR\n    A["`第一行\n第二行`"]' },
+{ cat: '文字與換行', title: '自動換行寬度', desc: 'flowchart.wrappingWidth（預設 200）', code: '---\nconfig:\n  flowchart:\n    wrappingWidth: 100\n---\nflowchart LR\n    A["`這段文字超過一百像素就會自動換行`"]' },
+{ cat: '文字與換行', title: '循序圖訊息換行', desc: '<br/> 手動換行（訊息與 Note 都可以）', code: `sequenceDiagram
+    A->>B: 第一行<br/>第二行
+    Note right of B: 註記<br/>換行` },
+{ cat: '文字與換行', title: '循序圖自動換行', desc: 'sequence.wrap: true（預設不換行）', code: `---
+config:
+  sequence:
+    wrap: true
+    width: 140
+---
+sequenceDiagram
+    A->>B: 這是一則很長很長的訊息會自動換行` },
+{ cat: '文字與換行', title: 'wrap 簡寫', desc: '第一行放 %%{wrap}%% 開啟循序圖自動換行', code: `%%{wrap}%%
+sequenceDiagram
+    A->>B: This is a long message that wraps automatically` },
+{ cat: '文字與換行', title: '特殊字元', desc: '#quot; " · #35; # · #59; ; · #lt; < · #gt; >', code: `flowchart LR
+    A["#quot;引號#quot; #35;編號 a#lt;b"]` },
+{ cat: '文字與換行', title: 'Unicode 符號', desc: '#十進位碼; 例如 #9829; ♥、#10004; ✔', code: `flowchart LR
+    A["完成 #10004;"] --> B["喜歡 #9829;"]` },
+
 /* ---------- 流程圖 ---------- */
 { cat: '流程圖', title: '方向', desc: 'TD/TB 上→下、BT 下→上、LR 左→右、RL 右→左', code: `flowchart LR
     A --> B --> C` },

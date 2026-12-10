@@ -145,6 +145,59 @@ flowchart TD
   tasks: ['新增一個 subgraph 叫「第三方服務」', '定義 classDef cool 並套用到 DB', '用 linkStyle 把第 0 條線改成虛線（stroke-dasharray:5）'],
 },
 {
+  id: 'text', group: '文字與換行', title: '文字換行與特殊字元',
+  intro: `<p>格子裡的文字太長時，Mermaid 不一定會幫你換行：</p>
+<p><b>流程圖</b>超過約 200px 會自動換行，但英文要有空格才能斷行，<b>網址或沒有空格的長英文不會斷</b>；<b>循序圖的訊息預設完全不換行</b>，整張圖會被撐得很寬；<b>甘特圖</b>任務名稱不支援換行。</p>
+<p>解法有三種：① 在想斷行的位置放 <code>&lt;br&gt;</code>（循序圖習慣寫 <code>&lt;br/&gt;</code>）強制換行；② 使用 <b>Markdown 字串</b> <code>A["\`文字\`"]</code>，裡面直接按 Enter 就是換行，還能用 <code>**粗體**</code>；③ 用設定開啟或調整自動換行（<code>wrappingWidth</code>、循序圖的 <code>wrap: true</code>）。</p>
+<p>文字裡有 <code>"</code>、<code>#</code>、<code>;</code> 等會被當成語法的符號時，用 <b>實體編碼</b>：<code>#quot;</code>、<code>#35;</code>、<code>#59;</code>，或任何 Unicode 十進位碼如 <code>#9829;</code>（♥）。</p>`,
+  points: [
+    ['A[第一行<br>第二行]', '強制換行：流程圖、類別圖、狀態圖、ER、心智圖、時間軸'],
+    ['A -->|上<br>下| B', '連線文字也能換行'],
+    ['A->>B: 第一行<br/>第二行', '循序圖訊息、Note 換行'],
+    ['A["`第一行\\n第二行`"]', 'Markdown 字串：直接按 Enter 換行'],
+    ['A["`**粗體** *斜體*`"]', 'Markdown 字串的格式'],
+    ['config:\\n  flowchart:\\n    wrappingWidth: 120', '調整自動換行寬度（預設 200）'],
+    ['config:\\n  markdownAutoWrap: false', '關閉 Markdown 字串的自動換行'],
+    ['config:\\n  sequence:\\n    wrap: true', '循序圖自動換行（預設關閉）'],
+    ['%%{wrap}%%', '循序圖自動換行的簡寫，放在第一行'],
+    ['#quot; #35; #59;', '" # ; 的實體編碼'],
+    ['#lt; #gt; #amp;', '< > & 的實體編碼'],
+    ['#9829;', '任意 Unicode 十進位碼（♥）'],
+  ],
+  examples: [
+    { label: '<br> 強制換行', code: `flowchart LR
+    A[申請帳號<br>填寫基本資料] -->|審核通過<br>寄出通知| B[啟用帳號]
+    B --> C[網址沒有空格不會自動斷行：<br>https://example.com/<br>very/long/path]
+    D[這段中文雖然很長很長很長很長很長很長但是 Mermaid 會自動換行] --> B` },
+    { label: 'Markdown 字串', code: `---
+config:
+  flowchart:
+    wrappingWidth: 140
+---
+flowchart LR
+    A["\`**第一步**
+直接按 Enter 換行\`"] --> B["\`*第二步*
+超過 140px 的文字會依 wrappingWidth 自動換行\`"]` },
+    { label: '循序圖換行', code: `---
+config:
+  sequence:
+    wrap: true
+    width: 160
+---
+sequenceDiagram
+    actor U as 使用者
+    participant S as 伺服器
+    U->>S: 這是一則很長的訊息，開啟 wrap 之後會自動換行，不會把圖撐寬
+    S-->>U: 也可以手動<br/>指定換行位置
+    Note over U,S: 註記同樣支援<br/>換行` },
+    { label: '特殊字元', code: `flowchart LR
+    A["他說：#quot;你好#quot;"] --> B["編號 #35;42"]
+    B --> C["A #lt; B #amp;#amp; C #gt; D"]
+    C --> D["我 #9829; Mermaid"]` },
+  ],
+  tasks: ['把「申請帳號」節點改成三行', '把循序圖的 wrap 改成 false，觀察圖變多寬', '在 Markdown 字串裡加一行 **重點**', '用 #quot; 在節點裡顯示一對雙引號'],
+},
+{
   id: 'seq-basic', group: '循序圖', title: '循序圖：參與者與訊息',
   intro: `<p>循序圖（sequenceDiagram）描述「誰在什麼時候對誰說了什麼」，常用在 API 流程、系統互動。</p>
 <p>用 <code>participant</code>（方框）或 <code>actor</code>（小人）宣告參與者，<code>as</code> 可以設定顯示名稱。訊息格式是 <code>發送者 箭頭 接收者: 內容</code>。</p>`,

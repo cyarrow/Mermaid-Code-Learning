@@ -15,10 +15,10 @@ python3 -m http.server 8000
 
 | Page | Content |
 | --- | --- |
-| **Lessons** | 16 step-by-step lessons, from flowcharts and sequence diagrams to class, state, ER, Gantt, pie, mind map, Git graph, Kanban, architecture and radar diagrams, plus theme settings. Each lesson has an explanation, a syntax summary, editable examples with a live preview, and practice tasks. Progress is saved automatically. |
-| **Syntax reference** | 67 syntax cards, searchable and filterable by category. Each card has a minimal example and a live render; you can copy it or send it to the playground. |
-| **Playground** | Full editor with live preview, templates, 5 built-in themes, zoom, and copy code / Markdown / SVG (when opened locally you can also download SVG and PNG). |
-| **Diagram builder** | Build diagrams by direct manipulation and get the matching code:<br>• **Flowchart**: drag-and-drop canvas. Double-click to add a node, drag the red dot to connect nodes, pick shapes, colors and line styles, with auto-layout and undo<br>• **Sequence diagram**: participants, messages, notes, loop/alt/opt/par blocks<br>• **Pie chart**: slice data with custom colors<br>• **Gantt chart**: tasks, statuses, dependencies (after)<br>• **Mind map**: tree editing |
+| **Lessons** | 17 step-by-step lessons, from text wrapping and special characters (`<br>`, Markdown strings, entity codes), flowcharts and sequence diagrams to class, state, ER, Gantt, pie, mind map, Git graph, Kanban, architecture and radar diagrams, plus theme settings. Each lesson has an explanation, a syntax summary, editable examples with a live preview, and practice tasks. Progress is saved automatically. |
+| **Syntax reference** | 76 syntax cards, searchable and filterable by category. Each card has a minimal example and a live render; you can copy it or send it to the playground. |
+| **Playground** | Full editor with live preview, an insert bar for line breaks and special characters (`<br>`, Markdown strings, `#quot;`, `%%{wrap}%%`), templates, 5 built-in themes, zoom, and copy code / Markdown / SVG (when opened locally you can also download SVG and PNG). |
+| **Diagram builder** | Build diagrams by direct manipulation and get the matching code:<br>• **Flowchart**: drag-and-drop canvas. Double-click to add a node, drag the red dot to connect nodes, pick shapes, colors and line styles, with auto-layout and undo<br>• **Sequence diagram**: participants, messages, notes, loop/alt/opt/par blocks<br>• **Pie chart**: slice data with custom colors<br>• **Gantt chart**: tasks, statuses, dependencies (after)<br>• **Mind map**: tree editing<br>Press Enter in a builder text field to insert `<br>` for a line break. |
 
 ## File structure
 

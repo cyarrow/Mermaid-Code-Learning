@@ -92,6 +92,30 @@ function enhanceEditor(ta, onChange, now) {
   });
 }
 
+/* 在 textarea 游標處插入片段；sel 為選取文字時可包起來 */
+function insertAt(ta, fn) {
+  const s = ta.selectionStart, e = ta.selectionEnd, v = ta.value, sel = v.slice(s, e);
+  const [before, after = ''] = fn(sel);
+  ta.focus();
+  ta.setRangeText(before + after, s, e, 'end');
+  ta.selectionStart = ta.selectionEnd = s + before.length;
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+const SNIPS = {
+  br: () => ['<br>'], quot: () => ['#quot;'], hash: () => ['#35;'], semi: () => ['#59;'], lt: () => ['#lt;'], gt: () => ['#gt;'],
+  md: sel => ['"`' + (sel || '第一行\n第二行'), '`"'],
+  bold: sel => ['**' + (sel || '粗體'), '**'],
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('.snip [data-snip]'); if (!b) return;
+  const ta = document.getElementById(b.closest('.snip').dataset.for), k = b.dataset.snip;
+  if (k === 'wrap') {
+    if (/^%%\{wrap\}%%/.test(ta.value)) return toast('第一行已經有 %%{wrap}%%');
+    ta.value = '%%{wrap}%%\n' + ta.value; ta.dispatchEvent(new Event('input', { bubbles: true })); return toast('已在第一行加入 %%{wrap}%%（循序圖自動換行）');
+  }
+  insertAt(ta, SNIPS[k]);
+});
+
 const refreshers = [];
 const App = window.App = { $, $$, esc, ic, enter, clipTabs, reduced, store, debounce, toast, copy, draw, enhanceEditor, inFrame, refreshers, openInPlayground: null };
 

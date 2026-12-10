@@ -9,8 +9,24 @@ let kind = store.get('bKind', 'flow');
 let curCode = '';
 
 /* 把會破壞語法的括號換成全形，避免使用者輸入的文字被當成語法 */
-const safe = s => String(s ?? '').replace(/[\r\n]+/g, ' ').replace(/[()[\]{}<>]/g, c => ({ '(': '（', ')': '）', '[': '［', ']': '］', '{': '｛', '}': '｝', '<': '‹', '>': '›' }[c]));
+const BR = /<br\s*\/?>/gi;
+const safe1 = s => s.replace(/[\r\n]+/g, ' ').replace(/[()[\]{}<>]/g, c => ({ '(': '（', ')': '）', '[': '［', ']': '］', '{': '｛', '}': '｝', '<': '‹', '>': '›' }[c]));
+/* <br> 是刻意的換行，保留下來；其他角括號才換成全形 */
+const safe = s => String(s ?? '').split(BR).map(safe1).join('<br/>');
+/* 甘特圖任務名稱不支援 <br>，換成空白 */
+const noBr = s => String(s ?? '').replace(BR, ' ');
+/* 畫布顯示用：依 <br> 拆成多行 */
+const lines = s => String(s ?? '').split(BR);
 const q = s => String(s ?? '').replace(/[\r\n]+/g, ' ').replace(/"/g, '#quot;');
+const BRHINT = '在文字欄按 <kbd>Enter</kbd> 會插入 <code>&lt;br&gt;</code>，讓這段文字換行。';
+/* 產生器的文字欄（有 data-br）：Enter 插入 <br>；中文輸入法選字時不攔截 */
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || !t.matches?.('#bEditor input[data-br]')) return;
+  e.preventDefault();
+  t.setRangeText('<br>', t.selectionStart, t.selectionEnd, 'end');
+  t.dispatchEvent(new Event('input', { bubbles: true }));
+});
 const opt = (v, label, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(label)}</option>`;
 const clone = o => JSON.parse(JSON.stringify(o));
 
@@ -57,14 +73,17 @@ const ED = Object.fromEntries(EDGES.map(e => [e[0], e]));
 const RESERVED = /^(end|graph|flowchart|subgraph|style|class|classDef|click|linkStyle|default|direction)$/i;
 
 const mctx = document.createElement('canvas').getContext('2d');
+/* 多行文字：每行一個 tspan，整體垂直置中 */
+const tspans = (s, x = 0, y = 0) => { const ls = lines(s); return ls.map((l, i) => `<tspan x="${x}" y="${y + (i - (ls.length - 1) / 2) * LH}">${esc(l) || ' '}</tspan>`).join(''); };
 function textW(s) { mctx.font = '14px "Noto Sans TC", sans-serif'; return mctx.measureText(s || ' ').width; }
+const LH = 18; // 畫布上多行文字的行高
 function nsize(n) {
-  const t = textW(n.label || n.id);
+  const ls = lines(n.label || n.id), t = Math.max(...ls.map(textW)), ex = (ls.length - 1) * LH;
   switch (n.shape) {
-    case 'circle': case 'dcircle': { const d = Math.max(58, t + 26); return [d, d]; }
-    case 'rhombus': return [Math.max(90, t + 60), 66];
-    case 'hex': return [Math.max(80, t + 46), 44];
-    default: return [Math.max(72, t + 32), 44];
+    case 'circle': case 'dcircle': { const d = Math.max(58, t + 26, 44 + ex); return [d, d]; }
+    case 'rhombus': return [Math.max(90, t + 60), 66 + ex * 1.6];
+    case 'hex': return [Math.max(80, t + 46), 44 + ex];
+    default: return [Math.max(72, t + 32), 44 + ex];
   }
 }
 function shapeSvg(shape, w, h) {
@@ -218,11 +237,11 @@ const F = {
       const [x1, y1] = boundary(a, b.x - a.x, b.y - a.y), [x2, y2] = boundary(b, a.x - b.x, a.y - b.y);
       const t = e.type, cls = ['edge', /dot/.test(t) ? 'dot' : '', /thick/.test(t) ? 'thick' : ''].join(' ');
       const me = { arrow: 'mA', dotarrow: 'mA', thick: 'mA', both: 'mA', circle: 'mO', cross: 'mX' }[t];
-      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, lw = e.label ? textW(e.label) * 0.9 + 12 : 0;
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, elines = lines(e.label), lw = e.label ? Math.max(...elines.map(textW)) * 0.9 + 12 : 0, lh = 22 + (elines.length - 1) * 16;
       return `<g class="eg ${sel?.k === 'e' && sel.i === i ? 'sel' : ''}" data-e="${i}">
         <path class="ehit" d="M${x1},${y1}L${x2},${y2}"/>
         <path class="${cls}" d="M${x1},${y1}L${x2},${y2}" ${me ? `marker-end="url(#${me})"` : ''} ${t === 'both' ? 'marker-start="url(#mA)"' : ''}/>
-        ${e.label ? `<g class="elbl" style="pointer-events:none"><rect x="${mx - lw / 2}" y="${my - 11}" width="${lw}" height="22" rx="5"/><text x="${mx}" y="${my}">${esc(e.label)}</text></g>` : ''}
+        ${e.label ? `<g class="elbl" style="pointer-events:none"><rect x="${mx - lw / 2}" y="${my - lh / 2}" width="${lw}" height="${lh}" rx="5"/><text>${elines.map((l, i) => `<tspan x="${mx}" y="${my + (i - (elines.length - 1) / 2) * 16}">${esc(l) || ' '}</tspan>`).join('')}</text></g>` : ''}
       </g>`;
     }).join('');
     const coarse = matchMedia('(pointer: coarse)').matches; // 觸控：連線點放大、觸控熱區 44px
@@ -231,7 +250,7 @@ const F = {
       const st = [n.fill && `--nf:${n.fill}`, n.stroke && `--ns:${n.stroke}`].filter(Boolean).join(';');
       return `<g class="node ${sel?.k === 'n' && sel.id === n.id ? 'sel' : ''}" data-n="${esc(n.id)}" transform="translate(${n.x},${n.y})">
         <g style="${st}" class="${this.fresh === n.id ? 'pop' : ''}">${shapeSvg(n.shape, ...nsize(n))}</g>
-        <text class="lbl" style="${n.fill ? 'fill:#10131a' : ''}">${esc(n.label || n.id)}</text>
+        <text class="lbl" style="${n.fill ? 'fill:#10131a' : ''}">${tspans(n.label || n.id)}</text>
         <circle class="handle" cx="${w / 2 + 2}" cy="0" r="${coarse ? 10 : 7}"/>
         <circle class="hhit" data-h="${esc(n.id)}" cx="${w / 2 + 2}" cy="0" r="${coarse ? 22 : 12}"><title>拖曳到其他節點以建立連線</title></circle>
       </g>`;
@@ -409,8 +428,9 @@ const F = {
       P.innerHTML = `<div class="bsec"><h3>節點設定</h3>
         <div class="row">
           <label class="fld" style="width:110px">ID<input type="text" id="fId" value="${esc(n.id)}"></label>
-          <label class="fld" style="flex:1">顯示文字<input type="text" id="fLabel" value="${esc(n.label)}"></label>
+          <label class="fld" style="flex:1">顯示文字<input type="text" id="fLabel" data-br enterkeyhint="enter" value="${esc(n.label)}"></label>
         </div>
+        <p class="fhint">${BRHINT}</p>
         <p class="note" style="margin:10px 0 6px">形狀</p>
         <div class="shapes">${SHAPES.map(([k, name]) => `<button data-s="${k}" class="${n.shape === k ? 'on' : ''}" title="${name}"><svg viewBox="-24 -15 48 30">${shapeSvg(k, k.includes('circle') ? 26 : 40, k.includes('circle') ? 26 : k === 'rhombus' ? 26 : 22)}</svg>${name}</button>`).join('')}</div>
         <div class="row" style="margin-top:12px">
@@ -442,11 +462,11 @@ const F = {
     } else if (sel?.k === 'e') {
       const e = this.s.edges[sel.i]; if (!e) { this.sel = null; return this.panel(); }
       const a = this.node(e.from), b = this.node(e.to);
-      P.innerHTML = `<div class="bsec"><h3>連線設定：${esc(a?.label || e.from)} → ${esc(b?.label || e.to)}</h3>
+      P.innerHTML = `<div class="bsec"><h3>連線設定：${esc(noBr(a?.label || e.from))} → ${esc(noBr(b?.label || e.to))}</h3>
         <div class="row">
           <label class="fld">線條樣式<select id="eType">${EDGES.map(([k, n, s]) => opt(k, `${s}　${n}`, e.type)).join('')}</select></label>
-          <label class="fld" style="flex:1">線上文字（可留空）<input type="text" id="eLabel" value="${esc(e.label)}" placeholder="例如：是、否"></label>
-        </div>
+          <label class="fld" style="flex:1">線上文字（可留空）<input type="text" id="eLabel" data-br enterkeyhint="enter" value="${esc(e.label)}" placeholder="例如：是、否"></label>
+        </div><p class="fhint">${BRHINT}</p>
         <div class="row" style="margin-top:12px">
           <button class="btn sm ghost" id="eRev">${ic('swap')}反轉方向</button>
           <button class="btn sm red" id="eDel">${ic('trash')}刪除連線</button>
@@ -522,12 +542,12 @@ const S = {
         <select data-f="arrow" aria-label="箭頭">${ARROWS.map(([v, l]) => opt(v, `${v} ${l}`, it.arrow)).join('')}</select>
         <select data-f="to" aria-label="接收者">${pOpts(it.to)}</select>
         <select data-f="act" aria-label="啟動" title="啟動長條">${opt('', '—', it.act)}${opt('+', '+ 啟動', it.act)}${opt('-', '− 結束', it.act)}</select>
-        <input type="text" data-f="text" value="${esc(it.text)}" placeholder="訊息內容">`;
+        <input type="text" data-f="text" data-br value="${esc(it.text)}" placeholder="訊息內容">`;
       else if (it.k === 'note') body = `<span class="tag">Note</span><select data-f="pos">${opt('right of', '右側', it.pos)}${opt('left of', '左側', it.pos)}${opt('over', '上方', it.pos)}</select>
         <select data-f="who">${pOpts(it.who)}</select>${it.pos === 'over' ? `<select data-f="who2" title="跨到">${opt('', '（只有一位）', it.who2 || '')}${pOpts(it.who2)}</select>` : ''}
-        <input type="text" data-f="text" value="${esc(it.text)}" placeholder="註記內容">`;
-      else if (it.k === 'block') body = `<select data-f="t">${BLOCKS.map(([v, l]) => opt(v, l, it.t)).join('')}</select><input type="text" data-f="text" value="${esc(it.text)}" placeholder="條件說明">`;
-      else if (it.k === 'else') body = `<span class="tag">else / and</span><input type="text" data-f="text" value="${esc(it.text)}" placeholder="另一個條件">`;
+        <input type="text" data-f="text" data-br value="${esc(it.text)}" placeholder="註記內容">`;
+      else if (it.k === 'block') body = `<select data-f="t">${BLOCKS.map(([v, l]) => opt(v, l, it.t)).join('')}</select><input type="text" data-f="text" data-br value="${esc(it.text)}" placeholder="條件說明">`;
+      else if (it.k === 'else') body = `<span class="tag">else / and</span><input type="text" data-f="text" data-br value="${esc(it.text)}" placeholder="另一個條件">`;
       else body = `<span class="tag">end</span><span class="note">區塊結束</span>`;
       if (it.k === 'block') depth++;
       return `<div class="item" data-i="${i}" ${pad}><span class="ix">${i + 1}</span>${body}${MV}</div>`;
@@ -542,7 +562,7 @@ const S = {
         <div class="row" style="margin-top:10px">
           <button class="btn sm" data-add="msg">${ic('plus')}訊息</button><button class="btn sm ghost" data-add="note">${ic('plus')}註記</button>
           <button class="btn sm ghost" data-add="block">${ic('plus')}區塊開始</button><button class="btn sm ghost" data-add="else">${ic('plus')}else/and</button><button class="btn sm ghost" data-add="end">${ic('plus')}end</button>
-        </div><p class="note" style="margin-top:8px">區塊（loop、alt…）要用「end」結束；alt 用 else 分支，par 用 and。縮排會自動處理。</p></div>`;
+        </div><p class="note" style="margin-top:8px">區塊（loop、alt…）要用「end」結束；alt 用 else 分支，par 用 and。縮排會自動處理。</p><p class="fhint">${BRHINT}</p></div>`;
     markFresh(el, this.fresh); this.fresh = null;
     $('#sAuto').onchange = e => { s.auto = e.target.checked; this.save(); };
     $('#sAddP').onclick = () => { s.parts.push({ id: 'P' + (s.seq++), label: '參與者' + (s.parts.length + 1), type: 'participant' }); this.fresh = `#sParts [data-p="${s.parts.length - 1}"]`; this.save(); this.render(); };
@@ -661,13 +681,13 @@ const G = {
     const order = []; s.tasks.forEach(t => { const k = t.sec || '未分類'; if (!order.includes(k)) order.push(k); });
     const ids = new Set(s.tasks.map(t => t.id));
     for (const sec of order) {
-      L.push(`    section ${safe(sec).replace(/[:#]/g, ' ')}`);
+      L.push(`    section ${safe(noBr(sec)).replace(/[:#]/g, ' ')}`);
       for (const t of s.tasks.filter(x => (x.sec || '未分類') === sec)) {
         const tags = [];
         if (t.st === 'crit-active') tags.push('crit', 'active'); else if (t.st) tags.push(t.st);
         const start = t.mode === 'after' && ids.has(t.after) && t.after !== t.id ? `after ${t.after}` : (t.start || today());
         const dur = t.st === 'milestone' ? '0d' : `${Math.max(1, Math.round(+t.dur || 1))}d`;
-        L.push(`        ${safe(t.name || '任務').replace(/[:#;]/g, ' ')} :${[...tags, t.id, start, dur].join(', ')}`);
+        L.push(`        ${safe(noBr(t.name || '任務')).replace(/[:#;]/g, ' ')} :${[...tags, t.id, start, dur].join(', ')}`);
       }
     }
     return L.join('\n');
@@ -754,14 +774,14 @@ const M = {
     const walk = (n, d, path) => {
       rows.push(`<div class="item" data-p="${path.join('.')}" style="margin-left:${d * 22}px">
         <span class="ix">${d === 0 ? '根' : '└'}</span>
-        <input type="text" data-f="text" value="${esc(n.text)}" aria-label="節點文字">
+        <input type="text" data-f="text" data-br value="${esc(n.text)}" aria-label="節點文字">
         <select data-f="shape" aria-label="形狀">${MSH.map(([v, l]) => opt(v, l, n.shape)).join('')}</select>
         <button class="ibtn" data-a="add" aria-label="新增子節點" title="新增子節點">${ic('plus')}</button>
         ${d ? `<button class="ibtn del" data-a="del" aria-label="刪除" title="刪除（含子節點）">${ic('x')}</button>` : ''}</div>`);
       n.kids.forEach((c, i) => walk(c, d + 1, [...path, i]));
     };
     walk(this.s, 0, []);
-    this.el.innerHTML = `<div class="bsec"><h3>心智圖結構</h3><p class="note" style="margin-bottom:10px">按「＋」新增子節點，縮排代表層級。輸入的括號會自動換成全形，避免破壞語法。</p>
+    this.el.innerHTML = `<div class="bsec"><h3>心智圖結構</h3><p class="note" style="margin-bottom:10px">按「＋」新增子節點，縮排代表層級。輸入的括號會自動換成全形，避免破壞語法。${BRHINT}</p>
       <div class="ilist" id="mList">${rows.join('')}</div>
       <div class="row" style="margin-top:10px"><button class="btn sm ghost" id="mReset">${ic('reset')}還原範例</button></div></div>`;
     markFresh(this.el, this.fresh); this.fresh = null;
