@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mermaid 圖表學習室</title>
+<meta name="claude:search" content="互動式 Mermaid 語法學習工具，包含循序漸進的課程、可搜尋的語法速查卡、即時預覽的練習場，以及可直接拖拉節點、填表產生程式碼的圖表產生器。涵蓋流程圖、循序圖、類別圖、狀態圖、ER 圖、甘特圖、圓餅圖、心智圖、Git 圖等。類似 Mermaid Live Editor 加上教學與速查表。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#learn" aria-label="回到課程">
+      <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+        <rect x="3" y="5" width="16" height="11" rx="3" fill="#fff"/>
+        <rect x="29" y="5" width="16" height="11" rx="3" fill="#fff" opacity=".55"/>
+        <path d="M24 30 L33 38 L24 46 L15 38 Z" fill="#ff5a64"/>
+        <path d="M11 16 V24 H37 V16 M24 24 V30" stroke="#fff" stroke-width="2.5" fill="none"/>
+      </svg>
+      <span><b>Mermaid 圖表學習室</b><small>用文字畫圖：課程、速查、練習、產生器</small></span>
+    </a>
+    <nav class="tabs" aria-label="主要功能">
+      <a href="#learn" data-view="learn">課程</a>
+      <a href="#reference" data-view="reference">語法速查</a>
+      <a href="#playground" data-view="playground">練習場</a>
+      <a href="#builder" data-view="builder">圖表產生器</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- 課程 -->
+  <section class="view" id="v-learn" hidden>
+    <aside class="lnav">
+      <div class="prog"><div class="prog-t"><span>學習進度</span><b id="progTxt">0 / 0</b></div><div class="bar"><i id="progBar"></i></div></div>
+      <div id="lessonList" class="llist"></div>
+    </aside>
+    <article class="lesson" id="lesson">
+      <p class="grp" id="lGroup"></p>
+      <h2 id="lTitle">載入中…</h2>
+      <div class="prose" id="lIntro"></div>
+      <div class="bench">
+        <div class="extabs" id="lEx" role="tablist" aria-label="範例"></div>
+        <div class="split">
+          <div class="ed">
+            <div class="ed-h"><span>程式碼（可直接修改）</span>
+              <span class="ed-btns"><button class="btn sm ghost" id="lReset">重設</button><button class="btn sm ghost" id="lCopy">複製</button><button class="btn sm" id="lToPlay">到練習場</button></span></div>
+            <textarea id="lCode" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="範例程式碼"></textarea>
+          </div>
+          <div class="pv"><div class="pv-h">即時預覽</div><div class="pv-b" id="lPrev"></div></div>
+        </div>
+        <pre class="err" id="lErr" hidden></pre>
+      </div>
+      <div class="two">
+        <div class="card"><h3>語法重點 <small>點一下即可複製</small></h3><table class="pts" id="lPoints"></table></div>
+        <div class="card task"><h3>動手試試</h3><ol id="lTasks"></ol></div>
+      </div>
+      <div class="lfoot">
+        <button class="btn ghost" id="lPrevBtn">← 上一課</button>
+        <button class="btn" id="lNextBtn">完成，下一課 →</button>
+      </div>
+    </article>
+  </section>
+
+  <!-- 語法速查 -->
+  <section class="view" id="v-reference" hidden>
+    <div class="refbar">
+      <h2>語法速查</h2>
+      <input type="search" id="refQ" placeholder="搜尋：菱形、alt、甘特、classDef…" aria-label="搜尋語法">
+      <div class="chips" id="refCats"></div>
+    </div>
+    <p class="hint" id="refCount"></p>
+    <div class="refgrid" id="refGrid"></div>
+  </section>
+
+  <!-- 練習場 -->
+  <section class="view" id="v-playground" hidden>
+    <div class="tbar">
+      <label>範本 <select id="pTpl"></select></label>
+      <label>主題 <select id="pTheme">
+        <option value="auto">自動</option><option value="default">default</option><option value="neutral">neutral</option>
+        <option value="dark">dark</option><option value="forest">forest</option><option value="base">base</option></select></label>
+      <span class="zoom"><button class="btn sm ghost" id="zOut" aria-label="縮小">−</button><button class="btn sm ghost" id="zFit">符合</button><button class="btn sm ghost" id="zIn" aria-label="放大">＋</button></span>
+      <span class="grow"></span>
+      <button class="btn sm ghost" id="pCopy">複製程式碼</button>
+      <button class="btn sm ghost" id="pCopyMd">複製 Markdown</button>
+      <button class="btn sm ghost" id="pCopySvg">複製 SVG</button>
+      <button class="btn sm dl" id="pDlSvg">下載 SVG</button>
+      <button class="btn sm dl" id="pDlPng">下載 PNG</button>
+    </div>
+    <div class="split play">
+      <div class="ed"><div class="ed-h"><span>編輯器 <small>Tab 縮排 · Ctrl+Enter 立即更新 · 自動儲存</small></span></div>
+        <textarea id="pCode" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Mermaid 程式碼"></textarea></div>
+      <div class="pv"><div class="pv-h">預覽</div><div class="pv-b zoomable" id="pPrev"></div></div>
+    </div>
+    <pre class="err" id="pErr" hidden></pre>
+  </section>
+
+  <!-- 圖表產生器 -->
+  <section class="view" id="v-builder" hidden>
+    <div class="btabs" id="bTabs" role="tablist" aria-label="產生器類型">
+      <button data-b="flow" class="on">流程圖</button>
+      <button data-b="seq">循序圖</button>
+      <button data-b="pie">圓餅圖</button>
+      <button data-b="gantt">甘特圖</button>
+      <button data-b="mind">心智圖</button>
+    </div>
+    <div class="bwrap">
+      <div class="bed" id="bEditor"></div>
+      <div class="bout">
+        <div class="pv"><div class="pv-h">Mermaid 實際渲染</div><div class="pv-b" id="bPrev"></div></div>
+        <pre class="err" id="bErr" hidden></pre>
+        <div class="code-out">
+          <div class="ed-h"><span>產生的程式碼</span><span class="ed-btns"><button class="btn sm ghost" id="bCopy">複製</button><button class="btn sm" id="bToPlay">到練習場編輯</button></span></div>
+          <pre id="bCode"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js"></script>
+<script src="js/render.js"></script>
+<script src="js/lessons.js"></script>
+<script src="js/cheatsheet.js"></script>
+<script src="js/app.js"></script>
+<script src="js/builder.js"></script>
+</body>
+</html>

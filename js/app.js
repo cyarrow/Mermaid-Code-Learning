@@ -1,0 +1,254 @@
+/* 主程式：路由、課程、語法速查、練習場 */
+{
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('mmlearn.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('mmlearn.' + k, JSON.stringify(v)); } catch (e) {} },
+};
+const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
+const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+
+let toastT;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800);
+}
+async function copy(text, label = '已複製到剪貼簿') {
+  try { await navigator.clipboard.writeText(text); toast(label); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch (_) {}
+    ta.remove(); toast(ok ? label : '無法自動複製，請手動選取');
+  }
+}
+
+/* 把程式碼渲染進容器；失敗時保留舊圖並淡化，顯示錯誤 */
+async function draw(code, box, errBox, opts = {}) {
+  if (!code.trim()) { box.innerHTML = '<span class="ph">輸入 Mermaid 程式碼後會在這裡顯示圖表</span>'; if (errBox) errBox.hidden = true; return null; }
+  const r = await MM.render(code, { width: box.clientWidth - 32, ...opts });
+  if (r.error) {
+    if (errBox) { errBox.textContent = '語法錯誤：' + r.error; errBox.hidden = false; }
+    if (box.querySelector('svg')) box.classList.add('stale'); else box.innerHTML = '<span class="ph">尚無法渲染，請檢查語法</span>';
+    return null;
+  }
+  if (errBox) errBox.hidden = true;
+  box.classList.remove('stale');
+  box.innerHTML = r.svg;
+  return r.svg;
+}
+
+/* textarea 小增強：Tab 縮排、Ctrl+Enter 立即更新 */
+function enhanceEditor(ta, onChange, now) {
+  const slow = debounce(onChange, 350);
+  ta.addEventListener('input', slow);
+  ta.addEventListener('keydown', e => {
+    if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      const s = ta.selectionStart, en = ta.selectionEnd, v = ta.value;
+      if (e.shiftKey) {
+        const ls = v.lastIndexOf('\n', s - 1) + 1;
+        const m = v.slice(ls).match(/^ {1,4}/);
+        if (m) { ta.value = v.slice(0, ls) + v.slice(ls + m[0].length); ta.selectionStart = ta.selectionEnd = Math.max(ls, s - m[0].length); }
+      } else {
+        ta.value = v.slice(0, s) + '    ' + v.slice(en); ta.selectionStart = ta.selectionEnd = s + 4;
+      }
+      slow();
+    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault(); (now || onChange)();
+    }
+  });
+}
+
+const refreshers = [];
+const App = window.App = { $, $$, esc, store, debounce, toast, copy, draw, enhanceEditor, inFrame, refreshers, openInPlayground: null };
+
+/* ---------------- 路由 ---------------- */
+const VIEWS = ['learn', 'reference', 'playground', 'builder'];
+const onShow = {};
+function route() {
+  const h = location.hash.slice(1);
+  const v = VIEWS.includes(h) ? h : 'learn';
+  for (const id of VIEWS) $('#v-' + id).hidden = id !== v;
+  for (const a of $$('.tabs a')) a.classList.toggle('on', a.dataset.view === v);
+  store.set('view', v);
+  onShow[v] && onShow[v]();
+}
+App.onShow = onShow;
+
+/* ---------------- 課程 ---------------- */
+const L = window.LESSONS;
+let li = Math.min(store.get('lesson', 0), L.length - 1), ei = 0;
+const done = new Set(store.get('done', []));
+const edits = store.get('edits', {});
+
+function renderLessonList() {
+  let g = '', h = '';
+  L.forEach((l, i) => {
+    if (l.group !== g) { g = l.group; h += `<h4>${esc(g)}</h4>`; }
+    const cls = [i === li ? 'cur' : '', done.has(l.id) ? 'done' : ''].join(' ');
+    h += `<button class="${cls}" data-i="${i}" ${i === li ? 'aria-current="true"' : ''}><span class="n">${done.has(l.id) ? '✓' : i + 1}</span><span>${esc(l.title)}</span></button>`;
+  });
+  $('#lessonList').innerHTML = h;
+  const n = L.filter(l => done.has(l.id)).length;
+  $('#progTxt').textContent = `${n} / ${L.length}`;
+  $('#progBar').style.width = (n / L.length * 100) + '%';
+  $('#lessonList .cur')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+function openLesson(i, scroll) {
+  li = Math.max(0, Math.min(L.length - 1, i)); store.set('lesson', li);
+  const l = L[li];
+  $('#lGroup').textContent = `第 ${li + 1} 課 · ${l.group}`;
+  $('#lTitle').textContent = l.title;
+  $('#lIntro').innerHTML = l.intro; // 課程內文為本站撰寫的固定內容
+  $('#lPoints').innerHTML = l.points.map(([c, d]) => `<tr><td><code title="點一下複製">${esc(c.replace(/\\n/g, '\n'))}</code></td><td>${esc(d)}</td></tr>`).join('');
+  $('#lTasks').innerHTML = l.tasks.map(t => `<li>${esc(t)}</li>`).join('');
+  $('#lEx').innerHTML = l.examples.map((e, j) => `<button role="tab" data-j="${j}">${esc(e.label)}</button>`).join('');
+  $('#lPrevBtn').disabled = li === 0;
+  $('#lNextBtn').textContent = li === L.length - 1 ? '完成全部課程 ✓' : '完成，下一課 →';
+  renderLessonList();
+  loadExample(0);
+  if (scroll) $('#lesson').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function exKey() { return L[li].id + ':' + ei; }
+function loadExample(j) {
+  ei = j;
+  $$('#lEx button').forEach((b, k) => { b.classList.toggle('on', k === j); b.setAttribute('aria-selected', k === j); });
+  $('#lCode').value = edits[exKey()] ?? L[li].examples[j].code;
+  drawLesson();
+}
+function drawLesson() { return draw($('#lCode').value, $('#lPrev'), $('#lErr')); }
+const saveEdits = debounce(() => store.set('edits', edits), 400);
+
+$('#lessonList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) openLesson(+b.dataset.i, innerWidth < 1000); });
+$('#lEx').addEventListener('click', e => { const b = e.target.closest('button'); if (b) loadExample(+b.dataset.j); });
+enhanceEditor($('#lCode'), () => { edits[exKey()] = $('#lCode').value; saveEdits(); drawLesson(); });
+$('#lReset').onclick = () => { delete edits[exKey()]; store.set('edits', edits); loadExample(ei); toast('已還原範例'); };
+$('#lCopy').onclick = () => copy($('#lCode').value);
+$('#lToPlay').onclick = () => App.openInPlayground($('#lCode').value);
+$('#lPoints').addEventListener('click', e => { const c = e.target.closest('code'); if (c) copy(c.textContent); });
+$('#lPrevBtn').onclick = () => openLesson(li - 1, true);
+$('#lNextBtn').onclick = () => {
+  done.add(L[li].id); store.set('done', [...done]);
+  if (li < L.length - 1) openLesson(li + 1, true);
+  else { renderLessonList(); toast('恭喜完成全部課程！'); }
+};
+refreshers.push(() => { if (!$('#v-learn').hidden) drawLesson(); });
+
+/* ---------------- 語法速查 ---------------- */
+const C = window.CHEATS;
+const cats = ['全部', ...new Set(C.map(c => c.cat))];
+let cat = '全部';
+$('#refCats').innerHTML = cats.map(c => `<button data-c="${esc(c)}">${esc(c)}</button>`).join('');
+const io = new IntersectionObserver(ents => {
+  for (const en of ents) if (en.isIntersecting) { io.unobserve(en.target); renderMini(en.target); }
+}, { rootMargin: '200px' });
+function renderMini(box) {
+  const c = C[+box.dataset.k];
+  box.dataset.done = '1';
+  MM.render(c.code).then(r => { box.innerHTML = r.error ? `<span class="ph">預覽失敗</span>` : r.svg; });
+}
+function renderRef() {
+  const q = $('#refQ').value.trim().toLowerCase();
+  $$('#refCats button').forEach(b => b.classList.toggle('on', b.dataset.c === cat));
+  const list = C.map((c, k) => ({ c, k })).filter(({ c }) =>
+    (cat === '全部' || c.cat === cat) &&
+    (!q || (c.title + c.desc + c.code + c.cat).toLowerCase().includes(q)));
+  $('#refCount').textContent = `共 ${list.length} 張語法卡 · 每張都可複製或送到練習場修改`;
+  $('#refGrid').innerHTML = list.length ? list.map(({ c, k }) => `
+    <div class="rc">
+      <div class="rc-h"><span class="cat">${esc(c.cat)}</span><b>${esc(c.title)}</b><p>${esc(c.desc)}</p></div>
+      <pre><code>${esc(c.code)}</code></pre>
+      <div class="mini" data-k="${k}"><span class="ph">載入預覽…</span></div>
+      <div class="acts"><button class="btn sm ghost" data-copy="${k}">複製</button><button class="btn sm" data-play="${k}">在練習場開啟</button></div>
+    </div>`).join('') : '<p class="empty">找不到符合的語法，換個關鍵字試試。</p>';
+  $$('#refGrid .mini').forEach(m => io.observe(m));
+}
+$('#refCats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cat = b.dataset.c; renderRef(); } });
+$('#refQ').addEventListener('input', debounce(renderRef, 200));
+$('#refGrid').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.copy) copy(C[+b.dataset.copy].code);
+  if (b.dataset.play) App.openInPlayground(C[+b.dataset.play].code);
+});
+let refBuilt = false;
+onShow.reference = () => { if (!refBuilt) { refBuilt = true; renderRef(); } };
+refreshers.push(() => { if (refBuilt) $$('#refGrid .mini[data-done]').forEach(m => { delete m.dataset.done; io.observe(m); }); });
+
+/* ---------------- 練習場 ---------------- */
+const pCode = $('#pCode'), pPrev = $('#pPrev');
+let zoom = null, lastSvg = '';
+const tplOpts = L.map(l => `<optgroup label="${esc(l.title)}">${l.examples.map((e, j) => `<option value="${l.id}:${j}">${esc(e.label)}</option>`).join('')}</optgroup>`).join('');
+$('#pTpl').innerHTML = `<option value="">— 選擇範本載入 —</option>` + tplOpts;
+$('#pTheme').value = store.get('pTheme', 'auto');
+pCode.value = store.get('play', L[0].examples[0].code);
+async function drawPlay() {
+  store.set('play', pCode.value);
+  const svg = await draw(pCode.value, pPrev, $('#pErr'), { theme: $('#pTheme').value });
+  if (svg) { lastSvg = svg; applyZoom(); }
+}
+function applyZoom() {
+  const s = pPrev.querySelector('svg'); if (!s) return;
+  pPrev.classList.toggle('fit', zoom == null);
+  if (zoom == null) { s.style.maxWidth = '100%'; s.style.width = ''; $('#zFit').textContent = '符合'; return; }
+  const vb = s.viewBox.baseVal; const w = vb && vb.width ? vb.width : s.getBoundingClientRect().width;
+  s.style.maxWidth = 'none'; s.style.width = Math.round(w * zoom) + 'px';
+  $('#zFit').textContent = Math.round(zoom * 100) + '%';
+}
+function curScale() { const s = pPrev.querySelector('svg'); const vb = s?.viewBox.baseVal; return s && vb && vb.width ? s.getBoundingClientRect().width / vb.width : 1; }
+$('#zIn').onclick = () => { zoom = Math.min(4, (zoom ?? curScale()) * 1.25); applyZoom(); };
+$('#zOut').onclick = () => { zoom = Math.max(0.2, (zoom ?? curScale()) / 1.25); applyZoom(); };
+$('#zFit').onclick = () => { zoom = zoom == null ? 1 : null; applyZoom(); };
+enhanceEditor(pCode, drawPlay);
+$('#pTheme').onchange = () => { store.set('pTheme', $('#pTheme').value); drawPlay(); };
+$('#pTpl').onchange = e => {
+  const [id, j] = e.target.value.split(':'); const l = L.find(x => x.id === id);
+  if (l) { pCode.value = l.examples[+j].code; drawPlay(); }
+  e.target.value = '';
+};
+$('#pCopy').onclick = () => copy(pCode.value);
+$('#pCopyMd').onclick = () => copy('```mermaid\n' + pCode.value.trim() + '\n```\n', '已複製 Markdown 區塊');
+$('#pCopySvg').onclick = () => lastSvg ? copy(lastSvg, '已複製 SVG 原始碼') : toast('目前沒有圖表');
+if (inFrame) $$('.dl').forEach(b => b.hidden = true); // 嵌入檢視器時不支援下載，只提供複製
+
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('#pDlSvg').onclick = () => lastSvg ? download(new Blob([lastSvg], { type: 'image/svg+xml' }), 'mermaid-diagram.svg') : toast('目前沒有圖表');
+$('#pDlPng').onclick = async () => {
+  // 使用不含 HTML 標籤的版本渲染，避免 canvas 被污染無法輸出
+  const r = await MM.render(pCode.value, { theme: $('#pTheme').value, htmlLabels: false });
+  if (r.error) return toast('圖表有錯誤，無法輸出');
+  const tmp = document.createElement('div'); tmp.innerHTML = r.svg; const s = tmp.querySelector('svg');
+  const vb = s.viewBox.baseVal; const w = Math.ceil(vb.width || 800), h = Math.ceil(vb.height || 600);
+  s.setAttribute('width', w); s.setAttribute('height', h); s.style.maxWidth = 'none';
+  const img = new Image();
+  img.onload = () => {
+    const sc = 2, cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
+    const ctx = cv.getContext('2d'); ctx.fillStyle = getComputedStyle(pPrev).backgroundColor || '#fff';
+    ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    try { cv.toBlob(b => b ? download(b, 'mermaid-diagram.png') : toast('PNG 輸出失敗，請改用 SVG')); }
+    catch (e) { toast('PNG 輸出失敗，請改用 SVG'); }
+  };
+  img.onerror = () => toast('PNG 輸出失敗，請改用 SVG');
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(s));
+};
+App.openInPlayground = code => { pCode.value = code; location.hash = '#playground'; route(); drawPlay(); toast('已送到練習場'); };
+let playDrawn = false;
+onShow.playground = () => { if (!playDrawn) { playDrawn = true; drawPlay(); } };
+refreshers.push(() => { if (playDrawn) drawPlay(); });
+
+/* ---------------- 啟動 ---------------- */
+const refreshAll = debounce(() => refreshers.forEach(f => f()), 100);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshAll);
+new MutationObserver(refreshAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+window.addEventListener('hashchange', route);
+if (!location.hash) { const v = store.get('view', 'learn'); if (v !== 'learn') history.replaceState(null, '', '#' + v); }
+
+const fontsReady = Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 1500))]);
+fontsReady.then(() => { openLesson(li); route(); });
+}
