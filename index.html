@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1120">
 <title>Mermaid 圖表學習室</title>
 <meta name="claude:search" content="互動式 Mermaid 語法學習工具，包含循序漸進的課程、可搜尋的語法速查卡、即時預覽的練習場，以及可直接拖拉節點、填表產生程式碼的圖表產生器。涵蓋流程圖、循序圖、類別圖、狀態圖、ER 圖、甘特圖、圓餅圖、心智圖、Git 圖等。類似 Mermaid Live Editor 加上教學與速查表。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,6 +39,9 @@
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
   <symbol id="i-sort" viewBox="0 0 24 24"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/></symbol>
+  <symbol id="i-kbd" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></symbol>
+  <symbol id="i-side" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
   <symbol id="i-svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m10 13-2 2 2 2"/><path d="m14 17 2-2-2-2"/></symbol>
 </defs></svg>
 <header class="top">
@@ -58,18 +62,19 @@
       <a href="#playground" data-view="playground"><svg class="i"><use href="#i-code"/></svg>練習場</a>
       <a href="#builder" data-view="builder"><svg class="i"><use href="#i-shapes"/></svg>圖表產生器</a>
     </nav>
+    <button class="btn ghost icon kbtn" id="kbdBtn" aria-label="鍵盤快捷鍵" title="鍵盤快捷鍵（?）"><svg class="i"><use href="#i-kbd"/></svg></button>
   </div>
 </header>
 
 <main>
   <!-- 課程 -->
   <section class="view" id="v-learn" hidden>
-    <aside class="lnav">
+    <aside class="lnav" id="lnav" aria-label="課程目錄">
       <div class="prog"><div class="prog-t"><span>學習進度</span><b id="progTxt">0 / 0</b></div><div class="bar"><i id="progBar"></i></div></div>
       <div id="lessonList" class="llist"></div>
     </aside>
     <article class="lesson" id="lesson">
-      <p class="grp" id="lGroup"></p>
+      <div class="lhead"><button class="btn sm ghost" id="lNavBtn" aria-controls="lnav" aria-expanded="true"><svg class="i"><use href="#i-side"/></svg><span>目錄</span></button><p class="grp" id="lGroup"></p></div>
       <h2 id="lTitle">載入中…</h2>
       <div class="prose" id="lIntro"></div>
       <div class="bench">
@@ -152,6 +157,24 @@
   </section>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog class="dlg" id="kbdDlg" aria-labelledby="kbdTitle">
+  <div class="dlg-h"><h2 id="kbdTitle">鍵盤與手勢</h2><button class="btn ghost icon" id="kbdClose" aria-label="關閉"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <table class="keys">
+    <tr><th colspan="2">全站</th></tr>
+    <tr><td><kbd>?</kbd></td><td>顯示這個說明</td></tr>
+    <tr><td><kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>Enter</kbd></td><td>立即更新預覽</td></tr>
+    <tr><td><kbd>Tab</kbd> · <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>編輯器內縮排／取消縮排</td></tr>
+    <tr><th colspan="2">課程與速查</th></tr>
+    <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>上一課／下一課</td></tr>
+    <tr><td><kbd>/</kbd></td><td>聚焦語法搜尋</td></tr>
+    <tr><th colspan="2">流程圖畫布</th></tr>
+    <tr><td>點兩下空白處</td><td>新增節點</td></tr>
+    <tr><td>長按節點、右鍵</td><td>開啟節點選單</td></tr>
+    <tr><td>拖曳綠點</td><td>建立連線（放在空白處會新增節點）</td></tr>
+    <tr><td><kbd>Delete</kbd></td><td>刪除選取項目</td></tr>
+    <tr><td><kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>復原</td></tr>
+  </table>
+</dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js"></script>
 <script src="js/render.js"></script>

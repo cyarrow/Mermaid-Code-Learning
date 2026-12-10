@@ -225,43 +225,68 @@ const F = {
         ${e.label ? `<g class="elbl" style="pointer-events:none"><rect x="${mx - lw / 2}" y="${my - 11}" width="${lw}" height="22" rx="5"/><text x="${mx}" y="${my}">${esc(e.label)}</text></g>` : ''}
       </g>`;
     }).join('');
+    const coarse = matchMedia('(pointer: coarse)').matches; // 觸控：連線點放大、觸控熱區 44px
     $('#fcNodes').innerHTML = this.s.nodes.map(n => {
       const [w] = nsize(n);
       const st = [n.fill && `--nf:${n.fill}`, n.stroke && `--ns:${n.stroke}`].filter(Boolean).join(';');
       return `<g class="node ${sel?.k === 'n' && sel.id === n.id ? 'sel' : ''}" data-n="${esc(n.id)}" transform="translate(${n.x},${n.y})">
         <g style="${st}" class="${this.fresh === n.id ? 'pop' : ''}">${shapeSvg(n.shape, ...nsize(n))}</g>
         <text class="lbl" style="${n.fill ? 'fill:#10131a' : ''}">${esc(n.label || n.id)}</text>
-        <circle class="handle" data-h="${esc(n.id)}" cx="${w / 2 + 2}" cy="0" r="7"><title>拖曳到其他節點以建立連線</title></circle>
+        <circle class="handle" cx="${w / 2 + 2}" cy="0" r="${coarse ? 10 : 7}"/>
+        <circle class="hhit" data-h="${esc(n.id)}" cx="${w / 2 + 2}" cy="0" r="${coarse ? 22 : 12}"><title>拖曳到其他節點以建立連線</title></circle>
       </g>`;
     }).join('');
     this.fresh = null;
   },
 
   bindCanvas() {
-    const svg = this.svg; let drag = null;
+    const svg = this.svg; let drag = null, lp = null, lastTap = null;
+    const cancelLP = () => { clearTimeout(lp); lp = null; };
     svg.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
-      const p = this.pt(e), h = e.target.closest('.handle'), ng = e.target.closest('.node'), eg = e.target.closest('.eg');
+      this.closeMenu();
+      const p = this.pt(e), h = e.target.closest('[data-h]'), ng = e.target.closest('.node'), eg = e.target.closest('.eg');
       if (h) {
         drag = { mode: 'link', from: h.dataset.h };
       } else if (ng) {
         const n = this.node(ng.dataset.n);
         this.sel = { k: 'n', id: n.id }; this.panel();
-        drag = { mode: 'move', n, dx: p.x - n.x, dy: p.y - n.y, moved: false, snap: JSON.stringify(this.s) };
+        drag = { mode: 'move', n, dx: p.x - n.x, dy: p.y - n.y, sx: e.clientX, sy: e.clientY, moved: false, snap: JSON.stringify(this.s) };
         ng.classList.add('dragging');
       } else if (eg) {
-        this.sel = { k: 'e', i: +eg.dataset.e }; this.panel(); this.drawCanvas(); return;
+        this.sel = { k: 'e', i: +eg.dataset.e }; this.panel(); this.drawCanvas();
+        drag = { mode: 'edge', sx: e.clientX, sy: e.clientY };
       } else {
+        // 自行判斷「點兩下」：iOS Safari 在 touch-action:none 的畫布上不會送出 dblclick
+        const now = performance.now();
+        if (lastTap && now - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24) {
+          lastTap = null; this.addNode(Math.round(p.x), Math.round(p.y)); return;
+        }
+        lastTap = { t: now, x: e.clientX, y: e.clientY };
         if (this.sel) { this.sel = null; this.panel(); this.drawCanvas(); }
         return;
+      }
+      // 長按（觸控）開啟選單；移動超過 8px 就視為拖曳
+      if (drag.mode !== 'link') {
+        const sel = this.sel;
+        lp = setTimeout(() => { lp = null; if (!drag || drag.moved) return; drag = null; this.drawCanvas(); this.openMenu(e.clientX, e.clientY, sel); }, 500);
       }
       svg.setPointerCapture(e.pointerId); e.preventDefault();
       this.drawCanvas();
     });
+    svg.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      const ng = e.target.closest('.node'), eg = e.target.closest('.eg');
+      if (ng) this.sel = { k: 'n', id: ng.dataset.n }; else if (eg) this.sel = { k: 'e', i: +eg.dataset.e }; else return;
+      cancelLP(); drag = null; this.panel(); this.drawCanvas(); this.openMenu(e.clientX, e.clientY, this.sel);
+    });
     svg.addEventListener('pointermove', e => {
       if (!drag) return;
       const p = this.pt(e);
+      if (drag.mode === 'edge') return;
       if (drag.mode === 'move') {
+        if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8) return;
+        cancelLP();
         drag.n.x = Math.max(20, Math.round(p.x - drag.dx)); drag.n.y = Math.max(20, Math.round(p.y - drag.dy)); drag.moved = true;
         this.drawCanvas();
       } else {
@@ -270,9 +295,11 @@ const F = {
       }
     });
     const end = e => {
+      cancelLP();
       if (!drag) return;
       const d = drag; drag = null;
       $('#fcTemp').setAttribute('d', '');
+      if (d.mode === 'edge') return;
       if (d.mode === 'move') { if (d.moved) { this.hist.push(d.snap); this.save(); } this.drawCanvas(); return; }
       const el = document.elementFromPoint(e.clientX, e.clientY), tg = el && el.closest && el.closest('#fcSvg .node');
       if (tg && tg.dataset.n !== d.from) {
@@ -287,21 +314,62 @@ const F = {
     };
     svg.addEventListener('pointerup', end);
     svg.addEventListener('pointercancel', end);
-    svg.addEventListener('dblclick', e => {
-      if (e.target.closest('.node') || e.target.closest('.eg')) return;
-      const p = this.pt(e); this.addNode(Math.round(p.x), Math.round(p.y));
-    });
     if (!F.keysBound) {
       F.keysBound = true;
       document.addEventListener('keydown', e => {
         if (kind !== 'flow' || $('#v-builder').hidden) return;
-        if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return;
+        if (e.key === 'Escape' && F.menu) { F.closeMenu(true); return; }
+        if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || F.menu || $('#kbdDlg').open) return;
         if ((e.key === 'Delete' || e.key === 'Backspace') && F.sel) { e.preventDefault(); F.delSel(); }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); F.undo(); }
       });
     }
     if (!F.ro) { F.ro = new ResizeObserver(() => F.drawCanvas()); }
     F.ro.observe(svg);
+  },
+
+  /* iPad 慣例：長按或右鍵叫出情境選單，從觸發點展開 */
+  openMenu(cx, cy, sel) {
+    this.closeMenu();
+    if (!sel) return;
+    const wrap = this.svg.parentElement, r = wrap.getBoundingClientRect();
+    const items = sel.k === 'n'
+      ? [['edit', '編輯文字', () => this.focusField('#fLabel')], ['plus', '從這裡接下一步', () => $('#fAdd').click()],
+         ['copy', '複製節點', () => this.dupNode(sel.id)], 0, ['trash', '刪除節點', () => this.delSel(), 'danger']]
+      : [['edit', '編輯線上文字', () => this.focusField('#eLabel')], ['swap', '反轉方向', () => $('#eRev').click()], 0,
+         ['trash', '刪除連線', () => this.delSel(), 'danger']];
+    const m = document.createElement('div');
+    m.className = 'cmenu'; m.setAttribute('role', 'menu');
+    m.innerHTML = items.map((it, i) => it ? `<button role="menuitem" data-k="${i}" class="${it[3] || ''}">${ic(it[0])}${it[1]}</button>` : '<hr>').join('');
+    wrap.appendChild(m);
+    const W = m.offsetWidth, H = m.offsetHeight;
+    let x = cx - r.left, y = cy - r.top;
+    const fx = x + W > r.width - 8, fy = y + H > r.height - 8;
+    if (fx) x = Math.max(8, x - W); if (fy) y = Math.max(8, y - H);
+    m.style.left = x + 'px'; m.style.top = y + 'px';
+    m.style.setProperty('--ox', fx ? '100%' : '0'); m.style.setProperty('--oy', fy ? '100%' : '0');
+    m.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const f = items[+b.dataset.k][2]; this.closeMenu(); f(); });
+    m.addEventListener('keydown', e => {
+      const bs = [...m.querySelectorAll('button')], i = bs.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus(); }
+    });
+    this.menu = m;
+    m.querySelector('button').focus({ preventScroll: true });
+    this.outside = e => { if (!m.contains(e.target)) this.closeMenu(); };
+    setTimeout(() => document.addEventListener('pointerdown', this.outside, true), 0);
+  },
+  closeMenu(refocus) {
+    if (!this.menu) return;
+    this.menu.remove(); this.menu = null; // 離場即時移除：使用者已經做出選擇
+    document.removeEventListener('pointerdown', this.outside, true);
+    if (refocus) this.svg.focus?.();
+  },
+  focusField(sel) { const i = $(sel); if (i) { i.scrollIntoView({ block: 'nearest' }); i.focus(); i.select(); } },
+  dupNode(id) {
+    const n = this.node(id); if (!n) return;
+    this.commit();
+    const c = { ...clone(n), id: this.newId(), x: n.x + 30, y: n.y + 30 };
+    this.s.nodes.push(c); this.fresh = c.id; this.sel = { k: 'n', id: c.id }; this.after(true);
   },
 
   autoLayout() {
@@ -391,10 +459,11 @@ const F = {
     } else {
       P.innerHTML = `<div class="bsec"><h3>怎麼操作</h3>
         <ul class="howto">
-          <li><span class="k">${ic('plus')}</span><span><b>雙擊空白處</b>或按「新增節點」建立節點</span></li>
+          <li><span class="k">${ic('plus')}</span><span><b>點兩下空白處</b>或按「新增節點」建立節點</span></li>
           <li><span class="k">${ic('grid')}</span><span><b>拖曳節點</b>移動位置（Mermaid 會自動排版，位置只影響畫布）</span></li>
           <li><span class="k">${ic('send')}</span><span>從節點右側的<b style="color:var(--acc)">綠點</b>拖到另一個節點＝建立連線；拖到空白處＝建立新節點並連線</span></li>
           <li><span class="k">${ic('shapes')}</span><span><b>點一下</b>節點或連線即可修改文字、形狀、顏色、線條樣式</span></li>
+          <li><span class="k">${ic('edit')}</span><span><b>長按</b>或<b>按右鍵</b>節點、連線，開啟快速選單（編輯、複製、刪除）</span></li>
           <li><span class="k">${ic('undo')}</span><span><kbd>Delete</kbd> 刪除選取項目　<kbd>Ctrl</kbd>+<kbd>Z</kbd> 復原</span></li>
         </ul></div>`;
     }

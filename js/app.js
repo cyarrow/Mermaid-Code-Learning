@@ -168,6 +168,15 @@ $('#lCopy').onclick = () => copy($('#lCode').value);
 $('#lToPlay').onclick = () => App.openInPlayground($('#lCode').value);
 $('#lPoints').addEventListener('click', e => { const c = e.target.closest('code'); if (c) copy(c.textContent); });
 $('#lPrevBtn').onclick = () => openLesson(li - 1, true);
+/* 平板：側邊目錄可收合，讓內容取得完整寬度 */
+function setNav(show) {
+  $('#v-learn').classList.toggle('navhide', !show);
+  $('#lNavBtn').setAttribute('aria-expanded', show);
+  $('#lNavBtn span').textContent = show ? '收合目錄' : '目錄';
+  store.set('navShow', show);
+}
+setNav(store.get('navShow', true));
+$('#lNavBtn').onclick = () => setNav($('#v-learn').classList.contains('navhide'));
 $('#lNextBtn').onclick = () => {
   if (!done.has(L[li].id)) justDone = L[li].id;
   done.add(L[li].id); store.set('done', [...done]);
@@ -216,6 +225,21 @@ $('#refGrid').addEventListener('click', e => {
 });
 let refBuilt = false;
 onShow.reference = () => { if (!refBuilt) { refBuilt = true; renderRef(true); } };
+/* 鍵盤快捷鍵說明（iPad 外接鍵盤與桌機皆適用） */
+const dlg = $('#kbdDlg');
+const openKeys = () => { if (!dlg.open) dlg.showModal(); };
+$('#kbdBtn').onclick = openKeys;
+$('#kbdClose').onclick = () => dlg.close();
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+document.addEventListener('keydown', e => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
+  if (typing || e.ctrlKey || e.metaKey || e.altKey || dlg.open) return;
+  if (e.key === '?') { e.preventDefault(); openKeys(); }
+  else if (!$('#v-learn').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    const j = li + (e.key === 'ArrowRight' ? 1 : -1);
+    if (j >= 0 && j < L.length) { e.preventDefault(); openLesson(j, false); }
+  }
+});
 document.addEventListener('keydown', e => {
   if (e.key === '/' && !$('#v-reference').hidden && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) { e.preventDefault(); $('#refQ').focus(); }
 });

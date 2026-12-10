@@ -21,7 +21,10 @@ MOTION（Emil Kowalski）: 只動 transform/opacity；強 ease-out；UI ≤300ms
   --r:12px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:80px;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:80px;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+/* 觸控：立即回應（無 300ms 延遲）、長按不選取按鈕文字 */
+button,a,select,label.chk,.tabs a{touch-action:manipulation}
+button,.tabs a{-webkit-user-select:none;user-select:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
 a{color:var(--acc)}
 code,pre,textarea,kbd{font-family:var(--mono);font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
@@ -46,6 +49,7 @@ kbd{font-size:12px;border:1px solid var(--line2);border-bottom-width:2px;border-
 .logo-l{fill:none;stroke:var(--acc);stroke-width:2.2}.logo-d{fill:var(--ink)}
 .tabs,.btabs{position:relative;display:flex;gap:2px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow-x:auto;scrollbar-width:none}
 .tabs{margin-left:auto}
+.kbtn{flex:none}
 .tabs a,.btabs button{flex:none;display:flex;align-items:center;gap:8px;color:var(--mute);text-decoration:none;padding:0 14px;min-height:40px;border-radius:9px;font-weight:500;font-size:15px;border:0;background:none;white-space:nowrap;transition:color 150ms ease,transform 160ms var(--ease-out)}
 /* clip-path 滑動指示器：複製一份「選取狀態」的標籤，用 clip-path 只露出目前那一格 */
 .tab-copy{position:absolute;top:4px;bottom:4px;left:4px;display:flex;gap:2px;pointer-events:none;
@@ -83,7 +87,10 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
 
 /* ---------- 課程 ---------- */
 #v-learn{display:grid;grid-template-columns:272px minmax(0,1fr);gap:32px;align-items:start}
-.lnav{position:sticky;top:88px;max-height:calc(100vh - 108px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 10px}
+#v-learn.navhide{grid-template-columns:minmax(0,1fr)}
+#v-learn.navhide .lnav{display:none}
+.lesson{container:lesson/inline-size}
+.lnav{position:sticky;top:88px;max-height:calc(100dvh - 108px);overflow:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 10px}
 .prog{padding:2px 8px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
 .prog-t{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
 .prog-t b{font-family:var(--mono);color:var(--ink)}
@@ -101,13 +108,14 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
 .llist .just .n .i path{stroke-dasharray:24;stroke-dashoffset:24;animation:draw 320ms var(--ease-out) 60ms forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
 .lesson{max-width:1100px}
-.grp{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;font:600 12.5px var(--mono);color:var(--acc);background:var(--acc-soft);padding:3px 10px;border-radius:99px}
+.lhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.grp{display:inline-flex;align-items:center;gap:6px;margin:0;font:600 12.5px var(--mono);color:var(--acc);background:var(--acc-soft);padding:3px 10px;border-radius:99px}
 .lesson h2{font-size:clamp(28px,3.2vw,38px);margin-bottom:14px}
 .prose{max-width:72ch;color:light-dark(#1e293b,#cbd5e1)}
 .prose p{margin:0 0 .75em}
 .prose b{color:var(--ink)}
 
-.bench{margin:22px 0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
+.bench{container:bench/inline-size;margin:22px 0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
 .extabs{display:flex;gap:4px;padding:8px 8px 0;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--bg2)}
 .extabs button{flex:none;border:0;background:none;padding:8px 14px;border-radius:9px 9px 0 0;color:var(--mute);min-height:40px;font-size:14.5px;position:relative;transition:color 150ms ease,background-color 150ms ease,transform 160ms var(--ease-out)}
 .extabs button.on{background:var(--card);color:var(--ink);font-weight:600}
@@ -183,8 +191,9 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
 .zoom{display:flex;gap:4px;align-items:center}
 .zoom #zFit{min-width:62px;font-family:var(--mono);font-variant-numeric:tabular-nums}
 .grow{flex:1}
-.play{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-height:calc(100vh - 230px);box-shadow:var(--shadow)}
-.play textarea{min-height:calc(100vh - 290px)}
+#v-playground{container:play/inline-size}
+.play{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-height:calc(100dvh - 230px);box-shadow:var(--shadow)}
+.play textarea{min-height:calc(100dvh - 290px)}
 .zoomable{place-items:start center}
 .zoomable.fit{place-items:center}
 #pPrev,#bPrev,#lPrev{background-image:radial-gradient(color-mix(in srgb,var(--line) 70%,transparent) 1px,transparent 1px);background-size:18px 18px}
@@ -227,7 +236,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
 .canvas-wrap{position:relative;background:var(--bg);border-bottom:1px solid var(--line)}
 .canvas-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--card)}
 .canvas-tools select{min-height:36px;font-size:14px}
-#fcSvg{display:block;width:100%;height:450px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;
+#fcSvg{display:block;width:100%;height:clamp(380px,52dvh,620px);touch-action:none;overscroll-behavior:contain;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:crosshair;
   background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:20px 20px}
 #fcSvg .node{cursor:grab}
 #fcSvg .node.dragging{cursor:grabbing}
@@ -237,7 +246,8 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
 #fcSvg .pop{transform-box:fill-box;transform-origin:center;animation:popIn 200ms var(--ease-out) both}
 @keyframes popIn{from{opacity:0;transform:scale(.9)}}
 #fcSvg .lbl{fill:var(--ink);font:14px var(--sans);pointer-events:none;dominant-baseline:central;text-anchor:middle}
-#fcSvg .handle{fill:var(--acc);stroke:var(--bg);stroke-width:2;cursor:crosshair;opacity:.3;transition:opacity 150ms ease}
+#fcSvg .hhit{fill:transparent;cursor:crosshair}
+#fcSvg .handle{pointer-events:none;fill:var(--acc);stroke:var(--bg);stroke-width:2;cursor:crosshair;opacity:.3;transition:opacity 150ms ease}
 #fcSvg .node:hover .handle,#fcSvg .node.sel .handle{opacity:1}
 @media(pointer:coarse){#fcSvg .handle{opacity:.9}}
 #fcSvg .edge{stroke:var(--mute);stroke-width:2;fill:none;transition:stroke 150ms ease}
@@ -277,28 +287,86 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
   .toast{transform:translate(-50%,0)}
   .btn:active:not(:disabled),.ibtn:active,.chips button:active,.extabs button:active,.tabs a:active,.btabs button:active,.shapes button:active{transform:none}
   .tab-copy{transition-duration:0ms}
+  @starting-style{.dlg[open],.cmenu{transform:none}}
+  .dlg,.cmenu{transform:none}
   .llist .just .n .i path{animation:none;stroke-dashoffset:0}
 }
 
-@media(max-width:1020px){
-  #v-learn{grid-template-columns:minmax(0,1fr);gap:20px}
-  .lnav{position:static;max-height:none;padding:10px}
-  .llist{display:flex;gap:6px;overflow-x:auto;padding:4px 0 2px}
-  .llist h4{display:none}
-  .llist button{flex:none;width:auto;border:1px solid var(--line)}
-  .bwrap{grid-template-columns:minmax(0,1fr)}
-  .bout{position:static}
-}
-@media(max-width:760px){
+/* ---------- 對話框（快捷鍵） ---------- */
+.dlg{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:0;width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 48px);box-shadow:0 24px 64px -16px #000c;
+  opacity:1;transform:scale(1);transition:opacity 250ms var(--ease-out),transform 250ms var(--ease-out)}
+@starting-style{.dlg[open]{opacity:0;transform:scale(.96)}}
+.dlg::backdrop{background:#0b1120a6;transition:opacity 250ms var(--ease-out)}
+@starting-style{.dlg[open]::backdrop{opacity:0}}
+.dlg-h{display:flex;justify-content:space-between;align-items:center;padding:14px 14px 10px 20px;border-bottom:1px solid var(--line)}
+.dlg-h h2{font-size:19px}
+.keys{width:100%;border-collapse:collapse;font-size:14.5px;margin:4px 0 12px}
+.keys th{text-align:left;font:600 12px var(--mono);color:var(--acc);padding:14px 20px 4px}
+.keys td{padding:7px 20px;border-top:1px solid var(--line);color:var(--mute)}
+.keys td:first-child{color:var(--ink);white-space:nowrap;width:42%}
+
+/* ---------- 畫布右鍵／長按選單（從觸發點展開） ---------- */
+.cmenu{position:absolute;z-index:5;min-width:200px;padding:6px;background:var(--card);border:1px solid var(--line2);border-radius:12px;box-shadow:0 16px 40px -12px #000b;
+  transform-origin:var(--ox,0) var(--oy,0);transition:opacity 150ms var(--ease-out),transform 150ms var(--ease-out)}
+@starting-style{.cmenu{opacity:0;transform:scale(.95)}}
+.cmenu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;border-radius:8px;padding:0 12px;min-height:44px;font-size:15px;text-align:left;color:var(--ink);transition:background-color 120ms ease}
+.cmenu button .i{color:var(--mute)}
+.cmenu button.danger,.cmenu button.danger .i{color:var(--red)}
+.cmenu button:focus-visible{outline:none;background:var(--muted)}
+@media(hover:hover) and (pointer:fine){.cmenu button:hover{background:var(--muted)}}
+.cmenu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+
+/* ---------- 元件層級的自適應（container queries：依實際可用寬度，而非裝置） ---------- */
+@container bench (max-width:640px){
   .split{grid-template-columns:minmax(0,1fr)}
   .ed{border-right:0;border-bottom:1px solid var(--line)}
   .ed textarea{min-height:220px}
   .pv-b{min-height:260px}
-  .two{grid-template-columns:minmax(0,1fr)}
+}
+@container lesson (max-width:700px){ .two{grid-template-columns:minmax(0,1fr)} }
+@container play (max-width:700px){
+  .play .split{grid-template-columns:minmax(0,1fr)}
+  .play .ed{border-right:0;border-bottom:1px solid var(--line)}
   .play{min-height:0}.play textarea{min-height:260px}
-  .tabs{margin-left:0;width:100%}
-  .brand small{display:none}
   .tbar .grow{display:none}
+}
+
+/* ---------- 觸控裝置（平板、手機）：44px 觸控目標、16px 輸入避免 iOS 自動放大 ---------- */
+@media(pointer:coarse){
+  .btn.sm{min-height:44px}.btn.icon{width:44px}
+  .tabs a,.btabs button,.tab-copy>*{min-height:44px}
+  .chips button,.extabs button,.llist button{min-height:44px}
+  .ed textarea,.tbar select,.canvas-tools select,select,input{font-size:16px}
+  .ibtn{width:44px;height:44px}
+  .pts code{padding:.3em .5em}
+  #fcSvg .handle{opacity:.9}
+}
+
+/* 平板直向（761–1020）：保留側邊目錄（iPad 慣例：regular width 用 sidebar），但收窄 */
+@media(max-width:1020px){
+  .brand small,.tabs a .i,.tab-copy .i{display:none}
+  .top-in{gap:12px 16px}
+  #v-learn{grid-template-columns:220px minmax(0,1fr);gap:20px}
+  .lnav{padding:10px 6px}
+  .llist button{font-size:14px;gap:8px}
+}
+/* 產生器：900 以下改上下排列，輸出區的預覽與程式碼並排 */
+@media(max-width:900px){
+  .bwrap{grid-template-columns:minmax(0,1fr)}
+  .bout{position:static;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+  .bout .err{grid-column:1/-1;order:3}
+  .bout .pv-b{max-height:44vh}
+}
+@media(max-width:760px){
+  #v-learn,#v-learn.navhide{grid-template-columns:minmax(0,1fr);gap:16px}
+  #v-learn.navhide .lnav{display:block}
+  #lNavBtn{display:none}
+  .lnav{position:static;max-height:none;padding:10px}
+  .llist{display:flex;gap:6px;overflow-x:auto;padding:4px 0 2px}
+  .llist h4{display:none}
+  .llist button{flex:none;width:auto;border:1px solid var(--line)}
+  .tabs{margin-left:0;flex:1}
+  .brand small{display:none}
 }
 @media(max-width:600px){
   main{padding-top:16px}
@@ -308,4 +376,5 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
   #fcSvg{height:370px}
   .refgrid{grid-template-columns:minmax(0,1fr)}
   .lfoot .btn{flex:1}
+  .bout{display:flex}
 }
