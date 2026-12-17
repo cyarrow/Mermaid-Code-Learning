@@ -30,11 +30,28 @@ document.addEventListener('keydown', e => {
 const opt = (v, label, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(label)}</option>`;
 const clone = o => JSON.parse(JSON.stringify(o));
 
+/* 手動編輯：在程式碼框打字後，預覽改用你輸入的內容，視覺編輯暫停；可隨時回到視覺編輯 */
+const bCode = $('#bCode');
+const manual = store.get('bManual', {}) || {};
+function setManual(on) {
+  $('#bMan').hidden = !on;
+  const ed = $('#bEditor'); ed.classList.toggle('locked', on); ed.inert = on;
+}
+const drawB = () => draw(curCode, $('#bPrev'), $('#bErr'));
 const update = debounce(async () => {
-  curCode = B[kind].code();
-  $('#bCode').textContent = curCode;
-  await draw(curCode, $('#bPrev'), $('#bErr'));
+  const m = manual[kind];
+  if (m != null) { curCode = m; if (bCode.value !== m) bCode.value = m; setManual(true); }
+  else { curCode = B[kind].code(); bCode.value = curCode; setManual(false); }
+  await drawB();
 }, 120);
+const typed = () => {
+  if (manual[kind] == null) { setManual(true); toast('已切換為手動編輯，預覽會跟著你的程式碼更新', 'edit'); }
+  manual[kind] = bCode.value; curCode = bCode.value; store.set('bManual', manual);
+};
+bCode.addEventListener('input', typed);
+App.enhanceEditor(bCode, () => { typed(); drawB(); });
+$('#bBack').onclick = () => { delete manual[kind]; store.set('bManual', manual); update(); toast('已回到視覺編輯（手動修改已捨棄）'); };
+$('#bExport').onclick = () => App.openExport(curCode);
 
 let bTabs = null;
 function show(k) {
@@ -338,7 +355,7 @@ const F = {
       document.addEventListener('keydown', e => {
         if (kind !== 'flow' || $('#v-builder').hidden) return;
         if (e.key === 'Escape' && F.menu) { F.closeMenu(true); return; }
-        if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || F.menu || $('#kbdDlg').open) return;
+        if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || F.menu || $('#kbdDlg').open || $('#expDlg').open || $('#bEditor').inert) return;
         if ((e.key === 'Delete' || e.key === 'Backspace') && F.sel) { e.preventDefault(); F.delSel(); }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); F.undo(); }
       });

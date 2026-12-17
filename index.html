@@ -123,9 +123,7 @@
       <span class="grow"></span>
       <button class="btn sm ghost" id="pCopy"><svg class="i"><use href="#i-copy"/></svg>複製程式碼</button>
       <button class="btn sm ghost" id="pCopyMd"><svg class="i"><use href="#i-copy"/></svg>Markdown</button>
-      <button class="btn sm ghost" id="pCopySvg"><svg class="i"><use href="#i-svg"/></svg>複製 SVG</button>
-      <button class="btn sm ghost dl" id="pDlSvg"><svg class="i"><use href="#i-dl"/></svg>SVG</button>
-      <button class="btn sm dl" id="pDlPng"><svg class="i"><use href="#i-dl"/></svg>PNG</button>
+      <button class="btn sm" id="pExport"><svg class="i"><use href="#i-dl"/></svg>輸出圖片</button>
     </div>
     <div class="split play">
       <div class="ed"><div class="ed-h"><span><svg class="i"><use href="#i-code"/></svg>編輯器 <small>Tab 縮排 · Ctrl+Enter 立即更新 · 自動儲存</small></span></div>
@@ -146,19 +144,42 @@
       <button data-b="mind">心智圖</button>
     </div>
     <div class="bwrap">
-      <div class="bed" id="bEditor"></div>
+      <div class="bcol">
+        <div class="bman" id="bMan" hidden role="status"><svg class="i"><use href="#i-edit"/></svg><p><b>你正在手動編輯程式碼。</b>預覽會依照你輸入的內容即時更新，這裡的視覺編輯先暫停。</p><button class="btn sm" id="bBack"><svg class="i"><use href="#i-undo"/></svg>回到視覺編輯</button></div>
+        <div class="bed" id="bEditor"></div>
+      </div>
       <div class="bout">
-        <div class="pv"><div class="pv-h"><span><svg class="i"><use href="#i-eye"/></svg>Mermaid 實際渲染</span></div><div class="pv-b" id="bPrev"></div></div>
+        <div class="pv"><div class="pv-h"><span><svg class="i"><use href="#i-eye"/></svg>Mermaid 實際渲染</span><button class="btn sm" id="bExport"><svg class="i"><use href="#i-dl"/></svg>輸出圖片</button></div><div class="pv-b" id="bPrev"></div></div>
         <pre class="err" id="bErr" hidden></pre>
         <div class="code-out">
-          <div class="ed-h"><span><svg class="i"><use href="#i-code"/></svg>產生的程式碼</span><span class="ed-btns"><button class="btn sm ghost" id="bCopy"><svg class="i"><use href="#i-copy"/></svg>複製</button><button class="btn sm" id="bToPlay"><svg class="i"><use href="#i-send"/></svg>到練習場編輯</button></span></div>
-          <pre id="bCode"></pre>
+          <div class="ed-h"><span><svg class="i"><use href="#i-code"/></svg>程式碼 <small>可直接修改</small></span><span class="ed-btns"><button class="btn sm ghost" id="bCopy"><svg class="i"><use href="#i-copy"/></svg>複製</button><button class="btn sm" id="bToPlay"><svg class="i"><use href="#i-send"/></svg>到練習場編輯</button></span></div>
+          <div class="snip" role="toolbar" data-for="bCode" aria-label="插入語法"><span class="snip-l">插入</span><button data-snip="br" title="在游標處插入換行 &lt;br&gt;">&lt;br&gt; 換行</button><button data-snip="md" title="把選取文字包成 Markdown 字串（可按 Enter 換行）">"`Markdown`"</button><button data-snip="bold" title="粗體（Markdown 字串內）">**粗體**</button><button data-snip="quot" title="雙引號">#quot;</button><button data-snip="hash" title="井號">#35;</button><button data-snip="semi" title="分號">#59;</button><button data-snip="lt" title="小於">#lt;</button><button data-snip="gt" title="大於">#gt;</button><button data-snip="wrap" title="循序圖自動換行（放在第一行）">%%{wrap}%%</button></div>
+          <textarea id="bCode" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Mermaid 程式碼（可直接修改）"></textarea>
         </div>
       </div>
     </div>
   </section>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog class="dlg exp" id="expDlg" aria-labelledby="expTitle">
+  <div class="dlg-h"><h2 id="expTitle">輸出圖片</h2><button class="btn ghost icon" id="expClose" aria-label="關閉"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="exp-b">
+    <div class="exp-img" id="expImg"><span class="ph">產生中…</span></div>
+    <div class="exp-opts">
+      <div class="seg" role="radiogroup" aria-label="樣式" id="expStyle">
+        <button data-v="light" role="radio">白底</button><button data-v="dark" role="radio">深色</button><button data-v="clear" role="radio">透明背景</button>
+      </div>
+      <label class="fld exp-sc">解析度<select id="expScale"><option value="1">1×</option><option value="2">2×（建議）</option><option value="3">3×</option><option value="4">4×</option></select></label>
+    </div>
+    <p class="exp-info" id="expInfo"></p>
+    <div class="exp-acts">
+      <button class="btn" id="expPng"><svg class="i"><use href="#i-dl"/></svg>下載 PNG</button>
+      <button class="btn ghost" id="expSvg"><svg class="i"><use href="#i-dl"/></svg>下載 SVG</button>
+      <button class="btn ghost" id="expCopy"><svg class="i"><use href="#i-svg"/></svg>複製 SVG</button>
+    </div>
+    <p class="note">PNG 適合貼到 Notion、簡報、聊天軟體；SVG 是向量圖，放大不會模糊。下載不成功時，也可以<b>長按（iPad）或按右鍵</b>上方圖片另存。</p>
+  </div>
+</dialog>
 <dialog class="dlg" id="kbdDlg" aria-labelledby="kbdTitle">
   <div class="dlg-h"><h2 id="kbdTitle">鍵盤與手勢</h2><button class="btn ghost icon" id="kbdClose" aria-label="關閉"><svg class="i"><use href="#i-x"/></svg></button></div>
   <table class="keys">

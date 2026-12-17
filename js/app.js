@@ -257,7 +257,7 @@ $('#kbdClose').onclick = () => dlg.close();
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 document.addEventListener('keydown', e => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
-  if (typing || e.ctrlKey || e.metaKey || e.altKey || dlg.open) return;
+  if (typing || e.ctrlKey || e.metaKey || e.altKey || dlg.open || $('#expDlg').open) return;
   if (e.key === '?') { e.preventDefault(); openKeys(); }
   else if (!$('#v-learn').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
     const j = li + (e.key === 'ArrowRight' ? 1 : -1);
@@ -302,32 +302,82 @@ $('#pTpl').onchange = e => {
 };
 $('#pCopy').onclick = () => copy(pCode.value);
 $('#pCopyMd').onclick = () => copy('```mermaid\n' + pCode.value.trim() + '\n```\n', '已複製 Markdown 區塊');
-$('#pCopySvg').onclick = () => lastSvg ? copy(lastSvg, '已複製 SVG 原始碼') : toast('目前沒有圖表', 'alert');
-if (inFrame) $$('.dl').forEach(b => b.hidden = true); // 嵌入檢視器時不支援下載，只提供複製
+$('#pExport').onclick = () => App.openExport(pCode.value);
 
+/* ---------- 輸出圖片（PNG / SVG）----------
+   本機開啟：直接下載。在 claude.ai 檢視器內：透過 downloads 能力存檔（會先請你確認）。
+   兩者都不行時，對話框裡的圖片也可以長按或右鍵另存。 */
+let dlP = null;
+const getDl = () => {
+  if (!inFrame) return Promise.resolve(null);
+  if (!dlP) dlP = (window.claude?.use ? window.claude.use('downloads') : Promise.resolve(null)).catch(() => null);
+  return Promise.race([dlP, new Promise(r => setTimeout(() => r(null), 6000))]);
+};
+setTimeout(getDl, 0);
 function download(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-$('#pDlSvg').onclick = () => lastSvg ? download(new Blob([lastSvg], { type: 'image/svg+xml' }), 'mermaid-diagram.svg') : toast('目前沒有圖表', 'alert');
-$('#pDlPng').onclick = async () => {
-  // 使用不含 HTML 標籤的版本渲染，避免 canvas 被污染無法輸出
-  const r = await MM.render(pCode.value, { theme: $('#pTheme').value, htmlLabels: false });
-  if (r.error) return toast('圖表有錯誤，無法輸出', 'alert');
+async function saveFile(name, blob) {
+  if (!inFrame) { download(blob, name); return toast('已下載 ' + name); }
+  const dl = await getDl();
+  if (!dl) return toast('這個檢視器不能直接下載：請長按或右鍵圖片另存，或用「複製 SVG」', 'alert');
+  try { await dl.save({ filename: name, data: blob }); toast('已儲存 ' + name); }
+  catch (e) {
+    const c = e?.code;
+    if (c === 'declined') return;
+    toast(c === 'rate_limited' ? '上一個存檔還在確認中，請稍候再試'
+      : c === 'host_unavailable' ? '這個 App 不能存檔：請長按圖片另存，或改用瀏覽器開啟'
+      : '無法下載：請長按或右鍵圖片另存', 'alert');
+  }
+}
+const EXP_BG = { light: '#ffffff', dark: '#0f172a', clear: null };
+const ex = { code: '', style: store.get('expStyle', 'light'), scale: +store.get('expScale', 2) || 2, svg: '', png: null, url: '', seq: 0 };
+const expDlg = $('#expDlg');
+/* 用純 SVG 文字（不含 HTML 標籤）渲染：PNG 才不會因 foreignObject 失敗，SVG 檔放到其他軟體也能正確顯示 */
+async function buildExport() {
+  const my = ++ex.seq, box = $('#expImg'), info = $('#expInfo');
+  $$('#expStyle button').forEach(b => b.setAttribute('aria-checked', b.dataset.v === ex.style));
+  $('#expScale').value = ex.scale;
+  const r = await MM.render(ex.code, { theme: ex.style === 'dark' ? 'dark' : 'default', htmlLabels: false });
+  if (my !== ex.seq) return;
+  if (r.error) { ex.svg = ''; ex.png = null; box.innerHTML = '<span class="ph">圖表有語法錯誤，請先修正再輸出</span>'; info.textContent = ''; return; }
   const tmp = document.createElement('div'); tmp.innerHTML = r.svg; const s = tmp.querySelector('svg');
-  const vb = s.viewBox.baseVal; const w = Math.ceil(vb.width || 800), h = Math.ceil(vb.height || 600);
-  s.setAttribute('width', w); s.setAttribute('height', h); s.style.maxWidth = 'none';
+  const vb = s.viewBox.baseVal, w = Math.ceil(vb?.width || 800), h = Math.ceil(vb?.height || 600);
+  s.setAttribute('width', w); s.setAttribute('height', h); s.style.maxWidth = 'none'; s.style.backgroundColor = '';
+  const bg = EXP_BG[ex.style];
+  if (bg) {
+    const rc = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    for (const [k, v] of [['x', vb?.x || 0], ['y', vb?.y || 0], ['width', w], ['height', h], ['fill', bg]]) rc.setAttribute(k, v);
+    s.insertBefore(rc, s.firstChild);
+  }
+  ex.svg = new XMLSerializer().serializeToString(s);
   const img = new Image();
-  img.onload = () => {
-    const sc = 2, cv = document.createElement('canvas'); cv.width = w * sc; cv.height = h * sc;
-    const ctx = cv.getContext('2d'); ctx.fillStyle = getComputedStyle(pPrev).backgroundColor || '#fff';
-    ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, cv.width, cv.height);
-    try { cv.toBlob(b => b ? download(b, 'mermaid-diagram.png') : toast('PNG 輸出失敗，請改用 SVG', 'alert')); }
-    catch (e) { toast('PNG 輸出失敗，請改用 SVG', 'alert'); }
-  };
-  img.onerror = () => toast('PNG 輸出失敗，請改用 SVG', 'alert');
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(s));
+  await new Promise(res => { img.onload = res; img.onerror = res; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ex.svg); });
+  const cv = document.createElement('canvas'); cv.width = w * ex.scale; cv.height = h * ex.scale;
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+  const png = await new Promise(res => { try { cv.toBlob(res, 'image/png'); } catch (e) { res(null); } });
+  if (my !== ex.seq) return;
+  ex.png = png;
+  if (ex.url) URL.revokeObjectURL(ex.url);
+  ex.url = URL.createObjectURL(png || new Blob([ex.svg], { type: 'image/svg+xml' }));
+  box.innerHTML = `<img src="${ex.url}" alt="要輸出的圖表" style="width:${Math.min(w, 1200)}px">`;
+  info.textContent = `${cv.width} × ${cv.height} px · ${png ? 'PNG ' + Math.max(1, Math.round(png.size / 1024)) + ' KB' : 'PNG 產生失敗，請改用 SVG'}`;
+}
+const fname = ext => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `mermaid-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.${ext}`; };
+App.openExport = code => {
+  if (!code.trim()) return toast('目前沒有圖表', 'alert');
+  ex.code = code; $('#expImg').innerHTML = '<span class="ph">產生中…</span>'; $('#expInfo').textContent = '';
+  if (!expDlg.open) expDlg.showModal();
+  buildExport();
 };
+$('#expStyle').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === ex.style) return; ex.style = b.dataset.v; store.set('expStyle', ex.style); buildExport(); });
+$('#expScale').onchange = e => { ex.scale = +e.target.value; store.set('expScale', ex.scale); buildExport(); };
+$('#expPng').onclick = () => ex.png ? saveFile(fname('png'), ex.png) : toast('PNG 尚未產生', 'alert');
+$('#expSvg').onclick = () => ex.svg ? saveFile(fname('svg'), new Blob([ex.svg], { type: 'image/svg+xml' })) : toast('SVG 尚未產生', 'alert');
+$('#expCopy').onclick = () => ex.svg ? copy(ex.svg, '已複製 SVG 原始碼') : toast('SVG 尚未產生', 'alert');
+$('#expClose').onclick = () => expDlg.close();
+expDlg.addEventListener('click', e => { if (e.target === expDlg) expDlg.close(); });
 App.openInPlayground = code => { pCode.value = code; location.hash = '#playground'; route(); drawPlay(); toast('已送到練習場'); };
 let playDrawn = false;
 onShow.playground = () => { if (!playDrawn) { playDrawn = true; drawPlay(); } };
